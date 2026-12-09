@@ -1,4 +1,4 @@
-const firebaseConfig = {
+window.FIREBASE_CONFIG = {
   apiKey: "AIzaSyAbORIAXSMeVOUXrm0jvIjA5dnbStbYunc",
   authDomain: "cashbook-823b9.firebaseapp.com",
   projectId: "cashbook-823b9",
