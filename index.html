@@ -2,7 +2,19 @@
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Cashbook</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#C62828">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cashbook">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="firebase-config.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <style>
 *{box-sizing:border-box} body{margin:0;font-family:'Inter',sans-serif;background:linear-gradient(180deg,#FFF8E1 0%,#FFF3E0 40%,#FFECB3 100%);color:#222;padding-bottom:96px;min-height:100vh}
 /* 3D MODERN HEADER */
@@ -68,6 +80,9 @@ input,select,textarea{width:100%;padding:11px;border:2px solid #FFE082;border-ra
     <div><div class="pname" id="headerName">Guest User</div><div class="psub" id="headerSub">Tap Login to sync your data</div></div>
     <button class="login-btn" id="loginBtn" onclick="showView('profile')">Login</button>
   </div>
+</div>
+  <div id="installBar" style="display:none;margin-top:8px;background:#FFC107;border-radius:12px;padding:8px 10px;display:flex;align-items:center;gap:8px;box-shadow:0 4px 10px rgba(0,0,0,.2)"><span style="font-size:13px;font-weight:800;color:#4E342E">📱 Install Cashbook on your phone</span><button onclick="installApp()" style="margin-left:auto;background:#C62828;color:#fff;border:none;padding:7px 12px;border-radius:20px;font-weight:800;cursor:pointer">Install</button></div>
+  <div id="firebaseStatus" style="margin-top:8px;font-size:11px;color:#FFE082;font-weight:700">● Local Mode - Connect Firebase to sync</div>
 </div>
 
 <div class="wrap" id="homeView">
@@ -155,7 +170,46 @@ function sendWhatsApp(){let p=parties.find(x=>x.id===currentId); let c=calc(p); 
 function exportExcel(){let rows=[['Party Name','Phone','WhatsApp','Date','Description','Due Added','Payment','Balance']]; parties.forEach(p=>{let bal=0; if(p.txns.length===0) rows.push([p.name,p.phone,p.whatsapp,'','Opening',0,0,0]); p.txns.forEach(t=>{let due=t.type==='due'?t.amount:0; let pay=t.type==='payment'?t.amount:0; bal+=due-pay; rows.push([p.name,p.phone,p.whatsapp,t.date,t.note||'',due,pay,bal]);});}); let csv='\uFEFF'+rows.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n'); let blob=new Blob([csv],{type:'application/vnd.ms-excel'}); let a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='Cashbook_Backup_'+new Date().toISOString().slice(0,10)+'.xls'; a.click();}
 function downloadPDF(){try{const {jsPDF}=window.jspdf; const doc=new jsPDF(); doc.setFontSize(18); doc.text('Cashbook - Report',14,18); doc.setFontSize(11); doc.text('Date: '+new Date().toLocaleDateString(),14,28); if(profile) doc.text('User: '+profile.name+' | '+ (profile.phone||''),14,36); let y=46; doc.text('Party Name | Total | Paid | Due',14,y); y+=8; parties.forEach(p=>{let c=calc(p); doc.text(`${p.name} | ${c.due} | ${c.pay} | ${c.bal}`,14,y); y+=7; if(y>270){doc.addPage(); y=20;}}); doc.save('Cashbook_Report_'+new Date().toISOString().slice(0,10)+'.pdf');}catch(e){alert('PDF library loading, please try again');}}
 function clearAll(){if(confirm('Delete all data?')){parties=[]; save(); render();}}
-document.getElementById('todayDate').innerText=new Date().toLocaleDateString('en-US',{weekday:'short', month:'short', day:'numeric', year:'numeric'});
+
+// ===== PWA INSTALL =====
+let deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault(); deferredPrompt=e; document.getElementById('installBar').style.display='flex';});
+function installApp(){ if(deferredPrompt){ deferredPrompt.prompt(); deferredPrompt.userChoice.then(r=>{ if(r.outcome==='accepted') document.getElementById('installBar').style.display='none'; deferredPrompt=null; }); } else { alert('On Android Chrome: Tap 3 dots > Add to Home Screen / Install App. On iPhone Safari: Tap Share > Add to Home Screen.'); } }
+if('serviceWorker' in navigator){ window.addEventListener('load',()=>{ navigator.serviceWorker.register('./sw.js').then(()=>console.log('SW ok')).catch(e=>console.log('SW fail',e)); }); }
+
+// ===== FIREBASE SYNC =====
+let fbApp=null, fbAuth=null, fbDb=null, fbUser=null;
+function initFirebase(){
+  try{
+    if(window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.apiKey && !window.FIREBASE_CONFIG.apiKey.includes('PASTE')){
+      fbApp=firebase.initializeApp(window.FIREBASE_CONFIG);
+      fbAuth=firebase.auth(); fbDb=firebase.firestore();
+      fbAuth.onAuthStateChanged(async (user)=>{
+        fbUser=user;
+        if(user){
+          document.getElementById('firebaseStatus').innerText='● Synced - '+user.email;
+          document.getElementById('firebaseStatus').style.color='#A5D6A7';
+          // Load from Firestore
+          try{ let doc=await fbDb.collection('users').doc(user.uid).get(); if(doc.exists){ let d=doc.data(); if(d.parties) { parties=d.parties; save(); render(); } if(d.profile){ profile=d.profile; localStorage.setItem('cashbook_profile', JSON.stringify(profile)); updateHeaderProfile(); } } }catch(e){ console.log('load err',e); }
+        } else { document.getElementById('firebaseStatus').innerText='● Firebase Connected - Please Login'; }
+      });
+    } else { document.getElementById('firebaseStatus').innerText='● Local Mode - Add Firebase config to sync'; }
+  }catch(e){ console.log('Firebase init fail',e); }
+}
+async function syncToFirebase(){
+  if(!fbUser || !fbDb) return;
+  try{ await fbDb.collection('users').doc(fbUser.uid).set({ parties, profile, updatedAt: new Date().toISOString() }, {merge:true}); }catch(e){ console.log('sync err',e); }
+}
+// Override save() to also sync
+let _origSave = save;
+save = function(){ _origSave(); syncToFirebase(); };
+// Override saveProfile to create Firebase user
+let _origSaveProfile = saveProfile;
+
+// Firebase login helper - called from Profile save
+async function firebaseLogin(email, pass){ if(!fbAuth) { alert('Please add Firebase config first. See FIREBASE-GUIDE.'); return null; } try{ let cred = await fbAuth.createUserWithEmailAndPassword(email, pass).catch(async (err)=>{ if(err.code==='auth/email-already-in-use') return await fbAuth.signInWithEmailAndPassword(email, pass); throw err; }); return cred.user; }catch(e){ alert('Firebase Login failed: '+e.message); return null; } }
+initFirebase();
+ document.getElementById('todayDate').innerText=new Date().toLocaleDateString('en-US',{weekday:'short', month:'short', day:'numeric', year:'numeric'});
 document.getElementById('todayDate2').innerText=new Date().toLocaleDateString('en-US',{weekday:'long', month:'long', day:'numeric'});
 updateHeaderProfile(); render();
 </script></body></html>
