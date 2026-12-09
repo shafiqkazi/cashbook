@@ -6,7 +6,6 @@
 <meta name="theme-color" content="#C62828">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Cashbook">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
@@ -17,7 +16,6 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <style>
 *{box-sizing:border-box} body{margin:0;font-family:'Inter',sans-serif;background:linear-gradient(180deg,#FFF8E1 0%,#FFF3E0 40%,#FFECB3 100%);color:#222;padding-bottom:96px;min-height:100vh}
-/* 3D MODERN HEADER */
 .header{background:linear-gradient(135deg,#7A0000 0%,#C62828 45%,#FF5252 80%,#FF7043 100%);padding:12px 14px 12px;position:sticky;top:0;z-index:20;box-shadow:0 14px 30px rgba(198,40,40,.45), inset 0 2px 0 rgba(255,255,255,.35), inset 0 -4px 0 rgba(0,0,0,.18);border-bottom-left-radius:22px;border-bottom-right-radius:22px;transform:perspective(900px) rotateX(1deg)}
 .header-top{display:flex;align-items:center;gap:10px}
 .logo-square{width:48px;height:48px;background:#fff;border-radius:12px;display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;box-shadow:0 8px 16px rgba(0,0,0,.35), inset 0 2px 0 #fff, inset 0 -3px 0 rgba(0,0,0,.08);border:2px solid #FFC107;transform:perspective(500px) rotateY(-8deg) rotateX(3deg)}
@@ -25,14 +23,12 @@
 .header h1{margin:0;color:#fff;font-size:26px;line-height:1;letter-spacing:.5px;text-shadow:0 2px 6px rgba(0,0,0,.3)}
 .header p{margin:2px 0 0;color:#FFE082;font-size:11px;font-weight:700}
 .date-pill{margin-left:auto;background:linear-gradient(145deg,#FFC107,#FFD54F);color:#7A0000;font-size:11px;font-weight:800;padding:7px 10px;border-radius:20px;white-space:nowrap;box-shadow:0 4px 10px rgba(0,0,0,.25), inset 0 1px 0 #fff}
-/* PROFILE ROW BELOW DATE - 4 */
 .profile-bar{margin-top:10px;background:rgba(255,255,255,.16);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.35);border-radius:14px;padding:8px 10px;display:flex;align-items:center;gap:10px;box-shadow:inset 0 1px 0 rgba(255,255,255,.4), 0 6px 14px rgba(0,0,0,.18)}
 .profile-bar img{width:36px;height:36px;border-radius:50%;object-fit:cover;background:#fff;border:2px solid #FFC107;flex-shrink:0}
 .profile-bar .pname{color:#fff;font-weight:800;font-size:13px;line-height:1.2} .profile-bar .psub{color:#FFE082;font-size:11px}
 .login-btn{margin-left:auto;background:#FFC107;color:#4E342E;border:none;padding:8px 14px;border-radius:20px;font-weight:800;font-size:12px;cursor:pointer;box-shadow:0 4px 0 #B77900, 0 6px 12px rgba(0,0,0,.25)}
 .login-btn:active{transform:translateY(3px);box-shadow:0 1px 0 #B77900}
 .wrap{padding:10px 12px}
-/* 5 - COMPACT DASHBOARD - small height */
 .dash{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .card{border-radius:16px;padding:10px 11px;min-height:64px;box-shadow:0 10px 20px rgba(0,0,0,.18), 0 3px 6px rgba(0,0,0,.12), inset 0 2px 0 rgba(255,255,255,.65), inset 0 -3px 0 rgba(0,0,0,.08);transform:perspective(700px) rotateX(5deg) rotateY(-2deg) translateZ(6px);transition:.2s;border:1px solid rgba(255,255,255,.6);position:relative;overflow:hidden}
 .card::after{content:'';position:absolute;top:-20px;right:-20px;width:60px;height:60px;background:rgba(255,255,255,.18);border-radius:50%}
@@ -46,7 +42,6 @@
 .search{width:100%;padding:11px 13px;border:2px solid #FFE082;border-radius:13px;font-size:14px;outline:none;background:#fff;margin:10px 0 8px;box-shadow:0 6px 14px rgba(0,0,0,.07), inset 0 1px 0 #fff}
 .filters{display:flex;gap:7px;margin-bottom:8px} .filters button{flex:1;padding:8px;border:none;border-radius:20px;font-weight:800;font-size:12px;cursor:pointer;background:#fff;box-shadow:0 4px 10px rgba(0,0,0,.10), inset 0 1px 0 #fff} .filters button.active{background:#C62828;color:#fff;box-shadow:0 6px 12px rgba(198,40,40,.35)}
 .section-title{font-size:14px;font-weight:800;margin:10px 2px 8px;display:flex;justify-content:space-between;align-items:center}
-/* 9 - COMPACT PARTY CARDS */
 .party{background:linear-gradient(145deg,#FFFFFF,#FFFDE7);border-radius:14px;padding:10px 11px;margin-bottom:8px;box-shadow:0 8px 16px rgba(0,0,0,.13), inset 0 1px 0 #fff, inset 0 -2px 0 rgba(255,193,7,.4);border:1px solid #FFE082;border-left:6px solid #FFC107;transform:perspective(700px) rotateX(2deg);transition:.15s}
 .party:active{transform:scale(.98)}
 .party-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
@@ -68,6 +63,8 @@ input,select,textarea{width:100%;padding:11px;border:2px solid #FFE082;border-ra
 .profile-card{background:#fff;border-radius:18px;padding:16px;box-shadow:0 12px 24px rgba(0,0,0,.14), inset 0 2px 0 #fff;transform:perspective(700px) rotateX(2deg)}
 .profile-preview{display:flex;align-items:center;gap:12px;margin-bottom:12px} .profile-preview img{width:64px;height:64px;border-radius:50%;object-fit:cover;border:3px solid #FFC107;box-shadow:0 6px 14px rgba(0,0,0,.2)}
 .firebase-note{background:#FFF3E0;border:1px dashed #FFB300;padding:10px;border-radius:12px;font-size:11px;margin-top:10px}
+@media (display-mode: standalone){ #installBar{ display:none !important; } }
+@media (display-mode: fullscreen){ #installBar{ display:none !important; } }
 </style></head><body>
 <div class="header">
   <div class="header-top">
@@ -80,14 +77,11 @@ input,select,textarea{width:100%;padding:11px;border:2px solid #FFE082;border-ra
     <div><div class="pname" id="headerName">Guest User</div><div class="psub" id="headerSub">Tap Login to sync your data</div></div>
     <button class="login-btn" id="loginBtn" onclick="showView('profile')">Login</button>
   </div>
-</div>
   <div id="installBar" style="display:none;margin-top:8px;background:#FFC107;border-radius:12px;padding:8px 10px;display:flex;align-items:center;gap:8px;box-shadow:0 4px 10px rgba(0,0,0,.2)"><span style="font-size:13px;font-weight:800;color:#4E342E">📱 Install Cashbook on your phone</span><button onclick="installApp()" style="margin-left:auto;background:#C62828;color:#fff;border:none;padding:7px 12px;border-radius:20px;font-weight:800;cursor:pointer">Install</button></div>
   <div id="firebaseStatus" style="margin-top:8px;font-size:11px;color:#FFE082;font-weight:700">● Local Mode - Connect Firebase to sync</div>
 </div>
-
 <div class="wrap" id="homeView">
   <div class="dash">
-    <!-- 3 - SWAPPED: Total Due now on top, Total Received below -->
     <div class="card orange"><small>TOTAL DUE</small><h2 id="totalDue">৳0</h2><p>Remaining balance</p></div>
     <div class="card yellow"><small>COLLECTED TODAY</small><h2 id="todayColl">৳0</h2><p id="todayDate2">Today</p></div>
     <div class="card red"><small>TOTAL RECEIVED</small><h2 id="totalRecv">৳0</h2><p>All parties - Total Received</p></div>
@@ -102,16 +96,14 @@ input,select,textarea{width:100%;padding:11px;border:2px solid #FFE082;border-ra
     <button class="btn btn-yellow" onclick="exportExcel()">⬇ DOWNLOAD EXCEL</button>
   </div>
   <button class="btn btn-dark" onclick="clearAll()">Clear All Data</button>
-  <p class="small">Firebase ready: paste your firebaseConfig in code to sync. Currently data saves locally and syncs via profile login.</p>
+  <p class="small">Firebase ready: paste your firebaseConfig in firebase-config.js to sync.</p>
 </div>
-
 <div class="wrap hidden" id="addView">
   <h2 style="margin:4px 0" id="addTitle">Add New Party</h2>
   <input id="pName" placeholder="Full Name *"><input id="pPhone" placeholder="Phone Number"><input id="pWhats" placeholder="WhatsApp Number (8801XXXXXXXXX)"><input id="pDue" type="number" placeholder="Opening Due Amount (৳)"><textarea id="pNote" placeholder="Note (optional)"></textarea>
   <button class="btn btn-red" id="savePartyBtn" onclick="saveParty()">Save Party</button>
   <button class="btn btn-yellow" onclick="showView('home')">Cancel</button>
 </div>
-
 <div class="wrap hidden" id="detailView">
   <button onclick="showView('home')" style="border:none;background:none;font-weight:800;cursor:pointer">← Back</button>
   <div class="detail" id="detailCard"></div>
@@ -122,7 +114,6 @@ input,select,textarea{width:100%;padding:11px;border:2px solid #FFE082;border-ra
   <button class="btn btn-yellow" onclick="sendWhatsApp()">Send WhatsApp Message</button>
   <h3 style="font-size:14px">History</h3><div id="historyList"></div>
 </div>
-
 <div class="wrap hidden" id="profileView">
   <h2 style="margin:4px 0">My Profile</h2>
   <div class="profile-card">
@@ -131,27 +122,24 @@ input,select,textarea{width:100%;padding:11px;border:2px solid #FFE082;border-ra
     <input id="profName" placeholder="Your Name *"><input id="profJob" placeholder="Profession (e.g. Businessman, SR)"><input id="profPhone" placeholder="Phone Number"><input id="profWhats" placeholder="WhatsApp Number"><input id="profEmail" placeholder="Email (for Firebase Login)"><input id="profPass" type="password" placeholder="Password (for Firebase Login)">
     <button class="btn btn-red" onclick="saveProfile()">Save Profile & Login</button>
     <button class="btn btn-yellow" onclick="logoutProfile()">Logout</button>
-    <div class="firebase-note"><b>Firebase Sync:</b> To connect Firebase, paste your firebaseConfig in the code where it says FIREBASE_CONFIG. After login, your data will sync per user and nothing will be lost. Currently profile saves locally for demo.</div>
+    <div class="firebase-note"><b>Firebase Sync:</b> To connect Firebase, paste your firebaseConfig in firebase-config.js. After login, your data will sync per user and nothing will be lost.</div>
   </div>
 </div>
-
 <div class="bottom"><button id="navHome" class="active" onclick="showView('home')">🏠 Home</button><button id="navAdd" onclick="showView('add')">➕ Add Party</button><button id="navProfile" onclick="showView('profile')">👤 Profile</button></div>
-
 <script>
-// FIREBASE_CONFIG - Paste your Firebase config here
-const FIREBASE_CONFIG = null; // { apiKey, authDomain, projectId, ... }
+const FIREBASE_CONFIG = null;
 let parties = JSON.parse(localStorage.getItem('cashbook_parties')||'[]');
 let profile = JSON.parse(localStorage.getItem('cashbook_profile')||'null');
 let filter='all'; let currentId=null; let editingId=null;
 if(parties.length===0){ parties=[{id:Date.now(), name:"Demo - Rahim Uddin", phone:"8801711111111", whatsapp:"8801711111111", note:"Demo party", txns:[{date:new Date().toISOString().slice(0,10), type:'due', amount:5000, note:'Opening'}, {date:new Date().toISOString().slice(0,10), type:'payment', amount:2000, note:'Cash'}]}, {id:Date.now()+1, name:"Demo - Karim Sheikh", phone:"8801811111111", whatsapp:"8801811111111", note:"Demo party", txns:[{date:new Date().toISOString().slice(0,10), type:'due', amount:3000, note:'Opening'}]}]; save(); }
-function save(){localStorage.setItem('cashbook_parties', JSON.stringify(parties));}
+function save(){localStorage.setItem('cashbook_parties', JSON.stringify(parties)); syncToFirebase();}
 function calc(p){let due=0,pay=0; p.txns.forEach(t=>{if(t.type==='due') due+=Number(t.amount); else pay+=Number(t.amount);}); return {due,pay,bal:due-pay};}
-function showView(v){['home','add','detail','profile'].forEach(k=>document.getElementById(k+'View').classList.toggle('hidden', k!==v)); document.getElementById('navHome').classList.toggle('active', v==='home'); document.getElementById('navAdd').classList.toggle('active', v==='add'); document.getElementById('navProfile').classList.toggle('active', v==='profile'); if(v==='home') render(); if(v==='profile') loadProfileForm(); if(v==='add' && !editingId){document.getElementById('addTitle').innerText='Add New Party'; document.getElementById('savePartyBtn').innerText='Save Party';}}
+function showView(v){['home','add','detail','profile'].forEach(k=>document.getElementById(k+'View').classList.toggle('hidden', k!==v)); document.getElementById('navHome').classList.toggle('active', v==='home'); document.getElementById('navAdd').classList.toggle('active', v==='add'); document.getElementById('navProfile').classList.toggle('active', v==='profile'); if(v==='home') render(); if(v==='profile') loadProfileForm();}
 function setFilter(f){filter=f; ['All','Due','Paid'].forEach((n,i)=>document.getElementById('f'+n).classList.toggle('active', ['all','due','paid'][i]===f)); render();}
 function updateHeaderProfile(){if(profile && profile.name){document.getElementById('headerName').innerText=profile.name; document.getElementById('headerSub').innerText=(profile.job||'')+' • '+(profile.phone||''); document.getElementById('loginBtn').innerText='Profile'; if(profile.pic) document.getElementById('headerAvatar').src=profile.pic;} else {document.getElementById('headerName').innerText='Guest User'; document.getElementById('headerSub').innerText='Tap Login to sync your data'; document.getElementById('loginBtn').innerText='Login';}}
 function loadProfileForm(){if(profile){document.getElementById('profName').value=profile.name||''; document.getElementById('profJob').value=profile.job||''; document.getElementById('profPhone').value=profile.phone||''; document.getElementById('profWhats').value=profile.whatsapp||''; document.getElementById('profEmail').value=profile.email||''; document.getElementById('profilePreviewName').innerText=profile.name||'Your Name'; document.getElementById('profilePreviewJob').innerText=profile.job||'Profession'; if(profile.pic) document.getElementById('profilePreviewImg').src=profile.pic;}}
 function previewPic(e){let f=e.target.files[0]; if(!f) return; let r=new FileReader(); r.onload=()=>{document.getElementById('profilePreviewImg').src=r.result; document.getElementById('profilePreviewImg').dataset.newPic=r.result;}; r.readAsDataURL(f);}
-function saveProfile(){let name=document.getElementById('profName').value.trim(); if(!name){alert('Enter name'); return;} let pic=document.getElementById('profilePreviewImg').dataset.newPic || (profile&&profile.pic) || ''; profile={name, job:document.getElementById('profJob').value.trim(), phone:document.getElementById('profPhone').value.trim(), whatsapp:document.getElementById('profWhats').value.trim(), email:document.getElementById('profEmail').value.trim(), pass:document.getElementById('profPass').value, pic}; localStorage.setItem('cashbook_profile', JSON.stringify(profile)); updateHeaderProfile(); alert('Profile saved & Logged in! Data will sync with Firebase when config is added.'); showView('home');}
+function saveProfile(){let name=document.getElementById('profName').value.trim(); if(!name){alert('Enter name'); return;} let pic=document.getElementById('profilePreviewImg').dataset.newPic || (profile&&profile.pic) || ''; profile={name, job:document.getElementById('profJob').value.trim(), phone:document.getElementById('profPhone').value.trim(), whatsapp:document.getElementById('profWhats').value.trim(), email:document.getElementById('profEmail').value.trim(), pass:document.getElementById('profPass').value, pic}; localStorage.setItem('cashbook_profile', JSON.stringify(profile)); updateHeaderProfile(); let em=profile.email, pw=profile.pass; if(em && pw) firebaseLogin(em,pw); alert('Profile saved & Logged in!'); showView('home');}
 function logoutProfile(){if(confirm('Logout?')){profile=null; localStorage.removeItem('cashbook_profile'); updateHeaderProfile(); showView('home');}}
 function render(){
   let q=(document.getElementById('searchInput').value||'').toLowerCase(); let totalDue=0,totalRecv=0,totalPay=0,todayPay=0; let today=new Date().toISOString().slice(0,10);
@@ -170,46 +158,31 @@ function sendWhatsApp(){let p=parties.find(x=>x.id===currentId); let c=calc(p); 
 function exportExcel(){let rows=[['Party Name','Phone','WhatsApp','Date','Description','Due Added','Payment','Balance']]; parties.forEach(p=>{let bal=0; if(p.txns.length===0) rows.push([p.name,p.phone,p.whatsapp,'','Opening',0,0,0]); p.txns.forEach(t=>{let due=t.type==='due'?t.amount:0; let pay=t.type==='payment'?t.amount:0; bal+=due-pay; rows.push([p.name,p.phone,p.whatsapp,t.date,t.note||'',due,pay,bal]);});}); let csv='\uFEFF'+rows.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n'); let blob=new Blob([csv],{type:'application/vnd.ms-excel'}); let a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='Cashbook_Backup_'+new Date().toISOString().slice(0,10)+'.xls'; a.click();}
 function downloadPDF(){try{const {jsPDF}=window.jspdf; const doc=new jsPDF(); doc.setFontSize(18); doc.text('Cashbook - Report',14,18); doc.setFontSize(11); doc.text('Date: '+new Date().toLocaleDateString(),14,28); if(profile) doc.text('User: '+profile.name+' | '+ (profile.phone||''),14,36); let y=46; doc.text('Party Name | Total | Paid | Due',14,y); y+=8; parties.forEach(p=>{let c=calc(p); doc.text(`${p.name} | ${c.due} | ${c.pay} | ${c.bal}`,14,y); y+=7; if(y>270){doc.addPage(); y=20;}}); doc.save('Cashbook_Report_'+new Date().toISOString().slice(0,10)+'.pdf');}catch(e){alert('PDF library loading, please try again');}}
 function clearAll(){if(confirm('Delete all data?')){parties=[]; save(); render();}}
-
-// ===== PWA INSTALL =====
+// ===== PWA INSTALL - FIXED =====
 let deferredPrompt=null;
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault(); deferredPrompt=e; document.getElementById('installBar').style.display='flex';});
-function installApp(){ if(deferredPrompt){ deferredPrompt.prompt(); deferredPrompt.userChoice.then(r=>{ if(r.outcome==='accepted') document.getElementById('installBar').style.display='none'; deferredPrompt=null; }); } else { alert('On Android Chrome: Tap 3 dots > Add to Home Screen / Install App. On iPhone Safari: Tap Share > Add to Home Screen.'); } }
+function checkIfInstalled(){
+  let isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches || window.navigator.standalone === true;
+  let wasInstalled = localStorage.getItem('cashbook_installed')==='yes';
+  if(isStandalone || wasInstalled){ let bar=document.getElementById('installBar'); if(bar) bar.style.display='none'; return true; } return false;
+}
+window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); if(checkIfInstalled()) return; deferredPrompt=e; document.getElementById('installBar').style.display='flex'; });
+window.addEventListener('appinstalled', ()=>{ localStorage.setItem('cashbook_installed','yes'); let bar=document.getElementById('installBar'); if(bar) bar.style.display='none'; });
+function installApp(){ if(deferredPrompt){ deferredPrompt.prompt(); deferredPrompt.userChoice.then(r=>{ if(r.outcome==='accepted'){ localStorage.setItem('cashbook_installed','yes'); document.getElementById('installBar').style.display='none'; } deferredPrompt=null; }); } else { alert('On Android Chrome: Tap 3 dots > Add to Home Screen / Install App. On iPhone Safari: Tap Share > Add to Home Screen.'); } }
 if('serviceWorker' in navigator){ window.addEventListener('load',()=>{ navigator.serviceWorker.register('./sw.js').then(()=>console.log('SW ok')).catch(e=>console.log('SW fail',e)); }); }
-
-// ===== FIREBASE SYNC =====
+// ===== FIREBASE =====
 let fbApp=null, fbAuth=null, fbDb=null, fbUser=null;
 function initFirebase(){
   try{
     if(window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.apiKey && !window.FIREBASE_CONFIG.apiKey.includes('PASTE')){
-      fbApp=firebase.initializeApp(window.FIREBASE_CONFIG);
-      fbAuth=firebase.auth(); fbDb=firebase.firestore();
-      fbAuth.onAuthStateChanged(async (user)=>{
-        fbUser=user;
-        if(user){
-          document.getElementById('firebaseStatus').innerText='● Synced - '+user.email;
-          document.getElementById('firebaseStatus').style.color='#A5D6A7';
-          // Load from Firestore
-          try{ let doc=await fbDb.collection('users').doc(user.uid).get(); if(doc.exists){ let d=doc.data(); if(d.parties) { parties=d.parties; save(); render(); } if(d.profile){ profile=d.profile; localStorage.setItem('cashbook_profile', JSON.stringify(profile)); updateHeaderProfile(); } } }catch(e){ console.log('load err',e); }
-        } else { document.getElementById('firebaseStatus').innerText='● Firebase Connected - Please Login'; }
-      });
+      fbApp=firebase.initializeApp(window.FIREBASE_CONFIG); fbAuth=firebase.auth(); fbDb=firebase.firestore();
+      fbAuth.onAuthStateChanged(async (user)=>{ fbUser=user; if(user){ document.getElementById('firebaseStatus').innerText='● Synced - '+user.email; document.getElementById('firebaseStatus').style.color='#A5D6A7'; try{ let doc=await fbDb.collection('users').doc(user.uid).get(); if(doc.exists){ let d=doc.data(); if(d.parties){ parties=d.parties; localStorage.setItem('cashbook_parties', JSON.stringify(parties)); render(); } if(d.profile){ profile=d.profile; localStorage.setItem('cashbook_profile', JSON.stringify(profile)); updateHeaderProfile(); } } }catch(e){ console.log(e); } } else { document.getElementById('firebaseStatus').innerText='● Firebase Connected - Please Login'; } });
     } else { document.getElementById('firebaseStatus').innerText='● Local Mode - Add Firebase config to sync'; }
-  }catch(e){ console.log('Firebase init fail',e); }
+  }catch(e){ console.log(e); }
 }
-async function syncToFirebase(){
-  if(!fbUser || !fbDb) return;
-  try{ await fbDb.collection('users').doc(fbUser.uid).set({ parties, profile, updatedAt: new Date().toISOString() }, {merge:true}); }catch(e){ console.log('sync err',e); }
-}
-// Override save() to also sync
-let _origSave = save;
-save = function(){ _origSave(); syncToFirebase(); };
-// Override saveProfile to create Firebase user
-let _origSaveProfile = saveProfile;
-
-// Firebase login helper - called from Profile save
-async function firebaseLogin(email, pass){ if(!fbAuth) { alert('Please add Firebase config first. See FIREBASE-GUIDE.'); return null; } try{ let cred = await fbAuth.createUserWithEmailAndPassword(email, pass).catch(async (err)=>{ if(err.code==='auth/email-already-in-use') return await fbAuth.signInWithEmailAndPassword(email, pass); throw err; }); return cred.user; }catch(e){ alert('Firebase Login failed: '+e.message); return null; } }
-initFirebase();
- document.getElementById('todayDate').innerText=new Date().toLocaleDateString('en-US',{weekday:'short', month:'short', day:'numeric', year:'numeric'});
+async function syncToFirebase(){ if(!fbUser || !fbDb) return; try{ await fbDb.collection('users').doc(fbUser.uid).set({ parties, profile, updatedAt: new Date().toISOString() }, {merge:true}); }catch(e){ console.log(e); } }
+async function firebaseLogin(email, pass){ if(!fbAuth) return null; try{ let cred = await fbAuth.createUserWithEmailAndPassword(email, pass).catch(async (err)=>{ if(err.code==='auth/email-already-in-use') return await fbAuth.signInWithEmailAndPassword(email, pass); throw err; }); return cred.user; }catch(e){ alert('Firebase Login failed: '+e.message); return null; } }
+document.getElementById('todayDate').innerText=new Date().toLocaleDateString('en-US',{weekday:'short', month:'short', day:'numeric', year:'numeric'});
 document.getElementById('todayDate2').innerText=new Date().toLocaleDateString('en-US',{weekday:'long', month:'long', day:'numeric'});
+initFirebase(); checkIfInstalled(); setTimeout(checkIfInstalled, 800);
 updateHeaderProfile(); render();
 </script></body></html>
