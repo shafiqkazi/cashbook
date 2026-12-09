@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="firebase-config.js"></script>
+<script src="firebase-config.js?v=4"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -96,7 +96,7 @@ input,select,textarea{width:100%;padding:11px;border:2px solid #FFE082;border-ra
     <button class="btn btn-yellow" onclick="exportExcel()">⬇ DOWNLOAD EXCEL</button>
   </div>
   <button class="btn btn-dark" onclick="clearAll()">Clear All Data</button>
-  <p class="small">Firebase ready: paste your firebaseConfig in firebase-config.js to sync.</p>
+  <p class="small">Firebase: if it shows Local Mode, your firebase-config.js is still cached - open firebase-config.js?v=4 once, then reload.</p>
 </div>
 <div class="wrap hidden" id="addView">
   <h2 style="margin:4px 0" id="addTitle">Add New Party</h2>
@@ -177,10 +177,18 @@ function dismissInstall(){ localStorage.setItem('cashbook_install_dismissed','ye
 window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); if(checkIfInstalled()) return; deferredPrompt=e; let bar=document.getElementById('installBar'); if(bar) bar.style.display='flex'; });
 window.addEventListener('appinstalled', ()=>{ localStorage.setItem('cashbook_installed','yes'); hideInstallBar(); });
 function installApp(){ if(deferredPrompt){ deferredPrompt.prompt(); deferredPrompt.userChoice.then(r=>{ if(r.outcome==='accepted'){ localStorage.setItem('cashbook_installed','yes'); hideInstallBar(); } deferredPrompt=null; }); } else { alert('On Android Chrome: Tap 3 dots > Add to Home Screen / Install App. On iPhone Safari: Tap Share > Add to Home Screen.'); } }
-if('serviceWorker' in navigator){ window.addEventListener('load',()=>{ navigator.serviceWorker.register('./sw.js').then(()=>console.log('SW ok')).catch(e=>console.log('SW fail',e)); }); }
+if('serviceWorker' in navigator){ window.addEventListener('load',()=>{ navigator.serviceWorker.register('./sw.js?v=4').then(()=>console.log('SW ok')).catch(e=>console.log('SW fail',e)); }); }
+// ===== FIREBASE - INLINE CONFIG (put your config here, this wins over firebase-config.js) =====
+// If firebase-config.js is cached / wrong, this inline config will be used.
+// Replace the values below with your own from Firebase Console > Project settings > Your apps > Config
+// Example:
+// const INLINE_FIREBASE_CONFIG = { apiKey: "AIza...", authDomain: "cashbook-823b9.firebaseapp.com", projectId: "cashbook-823b9", storageBucket: "cashbook-823b9.firebasestorage.app", messagingSenderId: "706...", appId: "1:706...:web:..." };
+const INLINE_FIREBASE_CONFIG = null; // <-- keep null if you use firebase-config.js, or paste your config object here
 // ===== FIREBASE =====
 let fbApp=null, fbAuth=null, fbDb=null, fbUser=null;
 function getFirebaseConfig(){
+  // 0) INLINE config inside index.html - strongest, ignores cache of firebase-config.js
+  try{ if(typeof INLINE_FIREBASE_CONFIG !== 'undefined' && INLINE_FIREBASE_CONFIG && INLINE_FIREBASE_CONFIG.apiKey && !String(INLINE_FIREBASE_CONFIG.apiKey).includes('PASTE')) return INLINE_FIREBASE_CONFIG; }catch(e){}
   // 1) Our wrapper: window.FIREBASE_CONFIG
   if(window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.apiKey && !String(window.FIREBASE_CONFIG.apiKey).includes('PASTE')) return window.FIREBASE_CONFIG;
   // 2) Firebase Console default: const firebaseConfig = {...}  (global lexical)

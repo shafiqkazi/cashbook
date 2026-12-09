@@ -1,0 +1,19 @@
+const CACHE='cashbook-v4';
+const ASSETS=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png'];
+self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()));});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(keys=>Promise.all(keys.map(k=>k!==CACHE?caches.delete(k):null))).then(()=>self.clients.claim()));});
+self.addEventListener('fetch',e=>{
+  const url = new URL(e.request.url);
+  const isHtmlOrConfig = url.pathname.endsWith('.html') || url.pathname.endsWith('firebase-config.js') || e.request.mode==='navigate';
+  if(isHtmlOrConfig){
+    // NETWORK FIRST - always try fresh from GitHub, fallback to cache only if offline
+    e.respondWith(fetch(e.request).then(res=>{
+      const copy=res.clone();
+      caches.open(CACHE).then(c=>c.put(e.request, copy));
+      return res;
+    }).catch(()=>caches.match(e.request)));
+    return;
+  }
+  // Other assets: cache first
+  e.respondWith(caches.match(e.request).then(res=>res||fetch(e.request)));
+});
