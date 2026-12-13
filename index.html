@@ -124,6 +124,7 @@ body{overflow-x:hidden}
 #modal .auth-box{width:100%;text-align:center}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .logo-square{width:56px;height:56px;border:none;border-radius:13px}.logo-square img,.auth-logo img{object-fit:contain}.auth-logo{width:112px;height:112px;border:none;background:#fff}.profile-bar img{object-fit:contain}
+.btn-violet{background:linear-gradient(145deg,#6A1B9A,#9C27B0);color:#fff}.btn-orange{background:linear-gradient(145deg,#E65100,#FF8F00);color:#fff}
 </style></head><body>
 <div class="bg-orbs"><i></i><i></i><i></i></div>
 <div class="header">
@@ -173,6 +174,8 @@ body{overflow-x:hidden}
   <button class="btn btn-green" onclick="addTxn('payment')">Received Payment</button>
   <button class="btn btn-red" onclick="addTxn('due')">Add New Due</button>
   <button class="btn btn-yellow" onclick="sendWhatsApp()">Send WhatsApp Message</button>
+  <button class="btn btn-violet" onclick="sendSMS()">Send SMS</button>
+  <button class="btn btn-orange" onclick="downloadReceipt()">Download Receipt</button>
   <h3 style="font-size:14px">Transactions</h3><div id="txnList"></div>
 </div>
 <div class="wrap hidden" id="historyView">
@@ -303,9 +306,65 @@ function paintDetail(p){const c=calc(p); $('detailCard').innerHTML=`<h2 style="m
   $('txnList').innerHTML=[...p.txns].reverse().map(t=>`<div class="txn"><span>${esc(t.date)}<br><small>${esc(t.note||'')}</small></span><span style="color:${t.type==='due'?'#C62828':'#2E7D32'};font-weight:800">${t.type==='due'?'+ Due':'- Paid'} ${money(t.amount)}</span></div>`).join('');}
 function addTxn(type){const amt=Number($('tAmount').value), p=parties.find(x=>x.id===currentId); if(!(amt>0)){toast('সঠিক টাকার পরিমাণ দিন'); return;} if(!p) return;
   p.txns.push({date:ymd(),type,amount:amt,note:$('tNote').value.trim()||(type==='payment'?'Payment':'New Due')}); p.updatedAt=Date.now(); logEvent(type,p,money(amt)+($('tNote').value.trim()?' · '+$('tNote').value.trim():'')); save(); $('tAmount').value=''; $('tNote').value=''; paintDetail(p); toast(type==='payment'?'✅ পেমেন্ট যোগ হয়েছে':'✅ বাকি যোগ হয়েছে');}
-function sendWhatsApp(){const p=parties.find(x=>x.id===currentId); if(!p) return; const c=calc(p), last=p.txns[p.txns.length-1]; let num=(p.whatsapp||p.phone||'').replace(/[^0-9]/g,''); if(!num){toast('WhatsApp নম্বর নেই'); return;} if(/^01\d{9}$/.test(num)) num='88'+num;
-  const line=!last?'':last.type==='payment'?`We received your payment of ${money(last.amount)}. `:`A due of ${money(last.amount)} was added. `;
-  window.open('https://wa.me/'+num+'?text='+encodeURIComponent(`Hello ${p.name}, ${line}Your remaining balance is ${money(c.bal)}. Thank you - Cashbook`),'_blank');}
+/* ---------- message (WhatsApp + SMS) ---------- */
+function boldU(s){return [...String(s)].map(ch=>{const c=ch.codePointAt(0); return c>=65&&c<=90?String.fromCodePoint(0x1D5D4+c-65):c>=97&&c<=122?String.fromCodePoint(0x1D5EE+c-97):c>=48&&c<=57?String.fromCodePoint(0x1D7EC+c-48):ch;}).join('');}
+function buildMsg(p,bold){const c=calc(p), last=p.txns[p.txns.length-1], me=(profile&&profile.name)||'Cashbook'; const line=!last?'':last.type==='payment'?`We received your payment of ${money(last.amount)}.`:`A due of ${money(last.amount)} was added.`; return ['Hello,',bold(p.name)+',',line,`Your remaining balance is ${money(c.bal)}.`,'Thank you',bold(me)].filter(Boolean).join('\n');}
+function sendWhatsApp(){const p=parties.find(x=>x.id===currentId); if(!p) return; let num=(p.whatsapp||p.phone||'').replace(/[^0-9]/g,''); if(!num){toast('WhatsApp নম্বর নেই'); return;} if(/^01\d{9}$/.test(num)) num='88'+num; window.open('https://wa.me/'+num+'?text='+encodeURIComponent(buildMsg(p,s=>'*'+s+'*')),'_blank');}
+function sendSMS(){const p=parties.find(x=>x.id===currentId); if(!p) return; const num=(p.phone||p.whatsapp||'').replace(/[^0-9+]/g,''); if(!num){toast('ফোন নম্বর নেই'); return;} const a=document.createElement('a'); a.href='sms:'+num+'?body='+encodeURIComponent(buildMsg(p,s=>s)); document.body.appendChild(a); a.click(); a.remove();}
+
+/* ---------- drawing helpers (PDF + receipt) ---------- */
+const FF="Inter,system-ui,'Noto Sans Bengali',sans-serif";
+const loadImg=src=>new Promise((res,rej)=>{const i=new Image(); i.onload=()=>res(i); i.onerror=rej; i.src=src;});
+const fontsReady=()=>Promise.race([document.fonts?Promise.all([document.fonts.load('900 20px Inter'),document.fonts.load('600 20px Inter')]):0,new Promise(r=>setTimeout(r,1500))]).catch(()=>{});
+const fmtD=d=>d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
+function rr(g,x,y,w,h,r){r=Math.min(r,w/2,h/2); g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath();}
+function lin(g,x0,y0,x1,y1,stops){const k=g.createLinearGradient(x0,y0,x1,y1); stops.forEach((c,i)=>k.addColorStop(i/(stops.length-1),c)); return k;}
+function txt(g,t,x,y,o={}){const {size=24,w=700,color='#222',align='left',max=0}=o; let s=size; g.font=`${w} ${s}px ${FF}`; if(max) while(g.measureText(t).width>max&&s>12){s--; g.font=`${w} ${s}px ${FF}`;} g.fillStyle=color; g.textAlign=align; g.textBaseline='middle'; g.fillText(t,x,y);}
+function lift(g,fn,blur=24,dy=8){g.save(); g.shadowColor='rgba(0,0,0,.2)'; g.shadowBlur=blur; g.shadowOffsetY=dy; fn(); g.restore();}
+function words(n){n=Math.floor(n); if(n===0) return 'Zero'; const a=['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'], b=['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
+  const two=x=>x<20?a[x]:b[Math.floor(x/10)]+(x%10?' '+a[x%10]:''); const three=x=>(x>=100?a[Math.floor(x/100)]+' Hundred'+(x%100?' ':''):'')+(x%100?two(x%100):''); const out=[]; const cr=Math.floor(n/1e7); n%=1e7; const lk=Math.floor(n/1e5); n%=1e5; const th=Math.floor(n/1e3); n%=1e3;
+  if(cr) out.push(words(cr)+' Crore'); if(lk) out.push(two(lk)+' Lakh'); if(th) out.push(two(th)+' Thousand'); if(n) out.push(three(n)); return out.join(' ');}
+const taka=a=>{const t=Math.floor(a), ps=Math.round((a-t)*100); return 'Taka '+words(t)+(ps?' and '+words(ps)+' Paisa':'')+' Only';};
+function saveCanvas(cv,name,type,q){cv.toBlob(b=>{const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000);},type,q);}
+
+/* ---------- money receipt (vertical JPG) ---------- */
+function drawReceipt(p,idx,logo){
+  const W=1080,H=1620,cv=document.createElement('canvas'); cv.width=W; cv.height=H; const g=cv.getContext('2d'), t=p.txns[idx];
+  let due=0,pay=0; p.txns.slice(0,idx+1).forEach(x=>{if(x.type==='due') due+=Number(x.amount); else pay+=Number(x.amount);}); const bal=due-pay, me=profile||{};
+  g.fillStyle='#fff'; g.fillRect(0,0,W,H);
+  // header
+  g.fillStyle=lin(g,0,0,W,340,['#7A0000','#C62828','#FF5252']); g.fillRect(0,0,W,340);
+  g.fillStyle='rgba(255,255,255,.08)'; g.beginPath(); g.arc(W-40,40,230,0,7); g.fill(); g.beginPath(); g.arc(120,330,160,0,7); g.fill();
+  g.fillStyle='#FFC107'; g.beginPath(); g.moveTo(W-330,0); g.lineTo(W,0); g.lineTo(W,200); g.closePath(); g.fill();
+  g.fillStyle='#FFB300'; g.fillRect(0,340,W,22); g.fillStyle='#FFD54F'; g.fillRect(0,340,W,9);
+  lift(g,()=>{g.fillStyle='#fff'; rr(g,60,70,200,200,36); g.fill();},20,8); g.drawImage(logo,72,82,176,176);
+  txt(g,'MONEY RECEIPT',300,125,{size:68,w:900,color:'#fff',max:640});
+  txt(g,(me.name||'Cashbook'),300,205,{size:34,w:800,color:'#FFE082',max:640});
+  txt(g,[me.job,me.phone].filter(Boolean).join('  •  ')||'Manage Your Money Smartly',300,250,{size:26,w:600,color:'#fff',max:640});
+  // no + date
+  const d=new Date(t.date+'T00:00:00'), no='CB-'+t.date.replace(/-/g,'')+'-'+String(idx+1).padStart(2,'0');
+  txt(g,'NO.',60,430,{size:28,w:800,color:'#C62828'}); txt(g,no,130,430,{size:30,w:800,color:'#222',max:380});
+  txt(g,'Date',W-420,430,{size:28,w:800,color:'#C62828'}); txt(g,fmtD(isNaN(d)?new Date():d),W-60,430,{size:30,w:800,color:'#222',align:'right'});
+  g.fillStyle='#FFC107'; g.fillRect(60,462,W-120,6);
+  // fields
+  const field=(label,val,y,big)=>{txt(g,label,60,y,{size:26,w:700,color:'#777'}); txt(g,val,60,y+50,{size:big?46:36,w:800,color:'#222',max:W-120}); g.setLineDash([2,8]); g.lineCap='round'; g.strokeStyle='#999'; g.lineWidth=3; g.beginPath(); g.moveTo(60,y+92); g.lineTo(W-60,y+92); g.stroke(); g.setLineDash([]);};
+  field('Received with thanks from',p.name,520,true); field('Amount',money(t.amount),655); field('In word',taka(Number(t.amount)),790); field('For',t.type==='payment'?(t.note||'Payment'):'Due entry',925);
+  // totals
+  const boxes=[['TOTAL',due,'#FFB300','#4E342E'],['PAID',pay,'#2E7D32','#fff'],['DUE',bal,'#C62828','#fff']], bw=(W-120-40)/3;
+  boxes.forEach((b,i)=>{const x=60+i*(bw+20); lift(g,()=>{g.fillStyle=lin(g,x,1060,x+bw,1190,[b[2],b[2]]); rr(g,x,1060,bw,130,24); g.fill();},16,6); txt(g,b[0],x+bw/2,1098,{size:24,w:800,color:b[3],align:'center'}); txt(g,money(b[1]),x+bw/2,1150,{size:38,w:900,color:b[3],align:'center',max:bw-24});});
+  // amount box
+  lift(g,()=>{g.fillStyle=lin(g,60,1235,W-60,1365,['#FFC107','#FFD54F']); rr(g,60,1235,W-120,130,28); g.fill();},22,8);
+  g.strokeStyle='#C62828'; g.lineWidth=5; rr(g,72,1247,W-144,106,20); g.stroke();
+  txt(g,'Amount =',100,1300,{size:34,w:800,color:'#7A0000'}); txt(g,money(t.amount),W-100,1300,{size:68,w:900,color:'#B71C1C',align:'right',max:600});
+  // signatures
+  g.strokeStyle='#777'; g.lineWidth=2; g.setLineDash([2,6]); [[60,440],[W-440,W-60]].forEach(([a,b])=>{g.beginPath(); g.moveTo(a,1465); g.lineTo(b,1465); g.stroke();}); g.setLineDash([]);
+  txt(g,me.name||'',250,1438,{size:28,w:800,color:'#222',align:'center',max:360}); txt(g,'Received by',250,1495,{size:24,w:700,color:'#777',align:'center'}); txt(g,'Authorized Signature',W-250,1495,{size:24,w:700,color:'#777',align:'center'});
+  // footer
+  g.fillStyle='#FFC107'; g.fillRect(0,H-70,W,70); g.fillStyle=lin(g,0,H-52,W,H,['#B71C1C','#E53935']); g.beginPath(); g.moveTo(0,H-46); g.lineTo(W-260,H-46); g.lineTo(W-200,H); g.lineTo(0,H); g.fill();
+  txt(g,'Thank you  •  Cashbook',60,H-22,{size:24,w:800,color:'#fff'});
+  return cv;}
+async function downloadReceipt(){const p=parties.find(x=>x.id===currentId); if(!p) return; let idx=-1; p.txns.forEach((x,i)=>{if(x.type==='payment') idx=i;}); if(idx<0){toast('এই পার্টির কোনো পেমেন্ট নেই'); return;}
+  try{await fontsReady(); const logo=await loadImg(document.querySelector('.logo-square img').src); saveCanvas(drawReceipt(p,idx,logo),'Receipt_'+(p.name.replace(/[^\p{L}\p{N}]+/gu,'_').replace(/^_|_$/g,'')||'party')+'_'+p.txns[idx].date+'.jpg','image/jpeg',.93); toast('🧾 Receipt ডাউনলোড হচ্ছে');}catch(e){console.log(e); toast('Receipt বানানো যায়নি');}}
 
 /* ---------- history ---------- */
 const TYPES={add:['➕','যোগ করা','#1E88E5'],import:['📥','ইমপোর্ট','#8E24AA'],delete:['🗑️','ডিলিট','#C62828'],edit:['✏️','এডিট','#FB8C00'],restore:['♻️','ফেরত আনা','#00897B'],payment:['💰','পেমেন্ট','#2E7D32'],due:['🧾','নতুন বাকি','#6D4C41']};
@@ -328,7 +387,49 @@ function importText(text){const rows=parseCSV(text.replace(/^﻿/,'')); const he
   const list=[...add.values()]; parties=list.concat(parties); list.forEach(p=>logEvent('import',p,'মোট বাকি '+money(calc(p).bal))); if(list.length) save(); render(true); toast('📥 '+list.length+'টি ইমপোর্ট হয়েছে'+(skipped.size?' · '+skipped.size+'টি আগে থেকেই ছিল':''));}
 function importFile(e){const f=e.target.files[0]; e.target.value=''; if(!f) return; const r=new FileReader(); r.onload=()=>{const t=r.result; if(t.startsWith('PK')||t.startsWith('��')){toast('Excel ফাইলটি আগে CSV হিসেবে Save করুন'); return;} importText(t);}; r.readAsText(f);}
 function exportExcel(){const rows=[['Party Name','Phone','WhatsApp','Date','Description','Due Added','Payment','Balance']]; parties.forEach(p=>{let bal=0; if(!p.txns.length) rows.push([p.name,p.phone,p.whatsapp,'','Opening',0,0,0]); p.txns.forEach(t=>{const due=t.type==='due'?t.amount:0, pay=t.type==='payment'?t.amount:0; bal+=due-pay; rows.push([p.name,p.phone,p.whatsapp,t.date,t.note||'',due,pay,bal]);});}); const csv='﻿'+rows.map(r=>r.map(c=>`"${String(c??'').replace(/"/g,'""')}"`).join(',')).join('\n'); const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'application/vnd.ms-excel'})); a.download='Cashbook_Backup_'+ymd()+'.xls'; a.click();}
-function downloadPDF(){try{const {jsPDF}=window.jspdf, doc=new jsPDF(); doc.setFontSize(18); doc.text('Cashbook - Report',14,18); doc.setFontSize(11); doc.text('Date: '+new Date().toLocaleDateString('en-GB'),14,28); if(profile) doc.text('User: '+(profile.name||'')+' | '+(profile.phone||''),14,36); let y=46; doc.text('Party Name | Total | Paid | Due',14,y); y+=8; parties.forEach(p=>{const c=calc(p); doc.text(`${p.name} | ${c.due} | ${c.pay} | ${c.bal}`,14,y); y+=7; if(y>270){doc.addPage(); y=20;}}); doc.save('Cashbook_Report_'+ymd()+'.pdf');}catch(e){toast('PDF লাইব্রেরি লোড হয়নি, ইন্টারনেট চেক করুন');}}
+function drawReport(logo){
+  const W=1240,H=1754,X=60,TW=1120,RH=62, rows=parties.map(p=>({p,c:calc(p)}));
+  const T=rows.reduce((a,r)=>({due:a.due+r.c.due,pay:a.pay+r.c.pay,bal:a.bal+r.c.bal}),{due:0,pay:0,bal:0}), pct=T.due?Math.max(0,Math.min(100,Math.round(T.pay/T.due*100))):0;
+  const items=[...rows,{total:1}], chunks=[items.slice(0,15)]; for(let i=15;i<items.length;i+=22) chunks.push(items.slice(i,i+22));
+  const now=new Date(), me=profile||{}, pages=[]; let n=0;
+  chunks.forEach((chunk,pi)=>{
+    const cv=document.createElement('canvas'); cv.width=W; cv.height=H; const g=cv.getContext('2d');
+    g.fillStyle=lin(g,0,0,0,H,['#FFFBF0','#FFF3E0']); g.fillRect(0,0,W,H);
+    // header
+    const hh=pi?150:330; g.save(); g.beginPath(); g.moveTo(0,0); g.lineTo(W,0); g.lineTo(W,hh-50); g.quadraticCurveTo(W,hh,W-50,hh); g.lineTo(50,hh); g.quadraticCurveTo(0,hh,0,hh-50); g.closePath(); g.clip();
+    g.fillStyle=lin(g,0,0,W,hh,['#7A0000','#C62828','#FF5252','#FF7043']); g.fillRect(0,0,W,hh);
+    g.fillStyle='rgba(255,255,255,.09)'; g.beginPath(); g.arc(W-60,20,pi?120:230,0,7); g.fill(); g.beginPath(); g.arc(560,hh,pi?90:150,0,7); g.fill();
+    g.fillStyle='#FFC107'; g.beginPath(); g.moveTo(W-(pi?220:380),0); g.lineTo(W-(pi?120:250),0); g.lineTo(W-(pi?330:520),hh); g.lineTo(W-(pi?430:640),hh); g.closePath(); g.globalAlpha=.9; g.fill(); g.globalAlpha=1; g.restore();
+    g.fillStyle='#FFC107'; g.fillRect(0,hh,W,10);
+    const ls=pi?90:160, ly=pi?30:60; lift(g,()=>{g.fillStyle='#fff'; rr(g,X,ly,ls,ls,pi?20:30); g.fill();},18,6); g.drawImage(logo,X+8,ly+8,ls-16,ls-16);
+    if(!pi){ txt(g,'Cashbook',X+200,118,{size:80,w:900,color:'#fff'}); txt(g,'PARTY DUE REPORT',X+204,184,{size:30,w:800,color:'#FFE082'});
+      txt(g,'Prepared by  '+(me.name||'—')+(me.phone?'  •  '+me.phone:''),X+204,242,{size:26,w:600,color:'#fff',max:640});
+      lift(g,()=>{g.fillStyle='#FFC107'; rr(g,W-X-270,60,270,64,32); g.fill();},14,5); txt(g,fmtD(now),W-X-135,92,{size:28,w:900,color:'#7A0000',align:'center'});
+    } else { txt(g,'Cashbook  •  Party Due Report',X+120,78,{size:38,w:900,color:'#fff'}); txt(g,fmtD(now),W-X,78,{size:26,w:800,color:'#fff',align:'right'}); }
+    let ty=170;
+    if(!pi){
+      const cards=[['PARTIES',String(rows.length),'#1E88E5'],['TOTAL AMOUNT',money(T.due),'#FFB300'],['RECEIVED',money(T.pay),'#2E7D32'],['TOTAL DUE',money(T.bal),'#C62828']], cw=(TW-60)/4;
+      cards.forEach((c,i)=>{const x=X+i*(cw+20); lift(g,()=>{g.fillStyle='#fff'; rr(g,x,380,cw,150,24); g.fill();},20,8); g.fillStyle=c[2]; rr(g,x,380,cw,16,8); g.fill(); g.fillRect(x,388,cw,8);
+        txt(g,c[0],x+22,432,{size:20,w:800,color:'#888'}); txt(g,c[1],x+22,488,{size:40,w:900,color:c[2]==='#FFB300'?'#E65100':c[2],max:cw-40});});
+      txt(g,'Collection progress',X,578,{size:24,w:800,color:'#4E342E'}); txt(g,pct+'%',W-X,578,{size:26,w:900,color:'#2E7D32',align:'right'});
+      g.fillStyle='#FFE0B2'; rr(g,X,600,TW,24,12); g.fill(); if(pct>0){g.fillStyle=lin(g,X,0,X+TW,0,['#2E7D32','#66BB6A']); rr(g,X,600,Math.max(24,TW*pct/100),24,12); g.fill();}
+      ty=660;
+    }
+    // table header
+    lift(g,()=>{g.fillStyle=lin(g,X,0,X+TW,0,['#B71C1C','#E53935']); rr(g,X,ty,TW,58,16); g.fill();},12,4);
+    const hs={size:20,w:800,color:'#fff'}; txt(g,'#',X+24,ty+29,hs); txt(g,'PARTY NAME',X+80,ty+29,hs); txt(g,'PHONE',X+430,ty+29,hs); txt(g,'TOTAL',X+720,ty+29,{...hs,align:'right'}); txt(g,'PAID',X+850,ty+29,{...hs,align:'right'}); txt(g,'DUE',X+980,ty+29,{...hs,align:'right'}); txt(g,'STATUS',X+1050,ty+29,{...hs,align:'center'});
+    chunk.forEach((r,i)=>{const y=ty+66+i*RH;
+      if(r.total){lift(g,()=>{g.fillStyle=lin(g,X,0,X+TW,0,['#FFB300','#FFD54F']); rr(g,X,y+6,TW,RH-4,16); g.fill();},12,4); const c={size:26,w:900,color:'#4E342E'}, m=y+RH/2+4; txt(g,'GRAND TOTAL',X+24,m,c); txt(g,money(T.due),X+720,m,{...c,align:'right'}); txt(g,money(T.pay),X+850,m,{...c,align:'right'}); txt(g,money(T.bal),X+980,m,{...c,align:'right',color:'#B71C1C'}); txt(g,pct+'% paid',X+1050,m,{...c,size:22,align:'center'}); return;}
+      n++; g.fillStyle=i%2?'#FFF3E0':'#fff'; rr(g,X,y,TW,RH-6,12); g.fill(); g.fillStyle=r.c.bal>0?'#E53935':'#43A047'; rr(g,X,y,8,RH-6,4); g.fill();
+      const m=y+(RH-6)/2; txt(g,String(n),X+24,m,{size:22,w:700,color:'#999'}); txt(g,r.p.name,X+80,m,{size:25,w:800,color:'#222',max:335}); txt(g,r.p.phone||r.p.whatsapp||'-',X+430,m,{size:22,w:600,color:'#555',max:190});
+      txt(g,money(r.c.due),X+720,m,{size:24,w:700,color:'#333',align:'right',max:115}); txt(g,money(r.c.pay),X+850,m,{size:24,w:700,color:'#2E7D32',align:'right',max:115}); txt(g,money(r.c.bal),X+980,m,{size:24,w:900,color:r.c.bal>0?'#C62828':'#2E7D32',align:'right',max:115});
+      const due=r.c.bal>0; g.fillStyle=due?'#FFEBEE':'#E8F5E9'; rr(g,X+998,m-18,104,36,18); g.fill(); txt(g,due?'DUE':'PAID',X+1050,m+1,{size:19,w:900,color:due?'#C62828':'#2E7D32',align:'center'});});
+    // footer
+    g.fillStyle='#FFC107'; g.fillRect(0,H-64,W,64); g.fillStyle=lin(g,0,0,W,0,['#B71C1C','#E53935']); g.beginPath(); g.moveTo(0,H-46); g.lineTo(W-300,H-46); g.lineTo(W-240,H); g.lineTo(0,H); g.fill();
+    txt(g,'Generated by Cashbook  •  '+now.toLocaleString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true}),X,H-20,{size:20,w:700,color:'#fff'}); txt(g,'Page '+(pi+1)+' / '+chunks.length,W-X,H-26,{size:22,w:900,color:'#7A0000',align:'right'});
+    pages.push(cv);});
+  return pages;}
+async function downloadPDF(){try{const {jsPDF}=window.jspdf; await fontsReady(); const logo=await loadImg(document.querySelector('.logo-square img').src); const doc=new jsPDF({unit:'mm',format:'a4'}); drawReport(logo).forEach((cv,i)=>{if(i) doc.addPage(); doc.addImage(cv.toDataURL('image/jpeg',.92),'JPEG',0,0,210,297);}); doc.save('Cashbook_Report_'+ymd()+'.pdf');}catch(e){console.log(e); toast('PDF লাইব্রেরি লোড হয়নি, ইন্টারনেট চেক করুন');}}
 
 /* ---------- profile ---------- */
 function updateHeaderProfile(){const user=fbUser; $('headerName').textContent=(profile&&profile.name)||(user&&user.email.split('@')[0])||'Guest User'; $('headerSub').textContent=profile&&profile.name?[profile.job,profile.phone].filter(Boolean).join(' • '):'Tap Login to sync your data'; $('loginBtn').textContent=user?'Profile':'Login'; $('headerAvatar').src=(profile&&profile.pic)||DEFAULT_AVATAR;}
