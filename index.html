@@ -156,6 +156,7 @@ body{overflow-x:hidden}
 .seg{display:flex;gap:8px;margin:8px 0}
 .seg button{flex:1;border:none;padding:13px;border-radius:14px;font-weight:900;font-size:14px;cursor:pointer;background:#F5F5F5;color:#777;box-shadow:0 4px 0 rgba(0,0,0,.1)}
 .seg button.on.x{background:linear-gradient(145deg,#C62828,#E53935);color:#fff;box-shadow:0 5px 0 #7A0000}
+.seg button.on.t{background:linear-gradient(145deg,#5E35B1,#7E57C2);color:#fff;box-shadow:0 5px 0 #311B92}
 .seg button.on.i{background:linear-gradient(145deg,#2E7D32,#43A047);color:#fff;box-shadow:0 5px 0 #1B5E20}
 .bigamt{font-size:28px;font-weight:900;text-align:center}
 .cats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:6px 0}
@@ -344,10 +345,10 @@ body{overflow-x:hidden}
 <button class="fab hidden" id="ieFab" onclick="ieOpen()" aria-label="নতুন এন্ট্রি">+</button>
 <div id="ieSheet" class="sheetbg hidden" onclick="if(event.target===this)ieClose()"><div class="sheet">
   <h3 style="margin:0 0 4px;text-align:center" id="ieSheetTitle">নতুন এন্ট্রি</h3>
-  <div class="seg"><button id="ieT_exp" class="x" onclick="ieSetType('exp')">➖ Expense</button><button id="ieT_inc" class="i" onclick="ieSetType('inc')">➕ Income</button></div>
+  <div class="seg"><button id="ieT_exp" class="x" onclick="ieSetType('exp')">➖ Expense</button><button id="ieT_inc" class="i" onclick="ieSetType('inc')">➕ Income</button><button id="ieT_tr" class="t" onclick="ieSetType('tr')">🔁 Transfer</button></div>
   <input id="ieAmt" class="bigamt" type="number" inputmode="decimal" placeholder="৳ 0">
-  <div class="lbl">ক্যাটাগরি</div><div class="cats" id="ieCats"></div><div id="ieCatEdit"></div>
-  <div class="lbl">অ্যাকাউন্ট</div><div class="chips" id="ieAccChips"></div>
+  <div class="lbl" id="ieCatLbl">ক্যাটাগরি</div><div class="cats" id="ieCats"></div><div id="ieCatEdit"></div>
+  <div class="lbl" id="ieAccLbl">অ্যাকাউন্ট</div><div class="chips" id="ieAccChips"></div><div id="ieToWrap" style="display:none"><div class="lbl">কোথায় (To)</div><div class="chips" id="ieToChips"></div></div>
   <div class="lbl">তারিখ</div><input id="ieDate" type="date">
   <input id="ieNote" placeholder="নোট (ঐচ্ছিক)">
   <button class="btn btn-red" onclick="ieSave()">Save</button>
@@ -532,11 +533,11 @@ const ICATS={
  inc:[['salary','বেতন','💼','#2E7D32'],['incent','ইনসেনটিভ','🎯','#00ACC1'],['bonus','বোনাস','🎉','#F9A825'],['allow','ভাতা','🧳','#5E35B1'],['oinc','অন্যান্য আয়','💰','#66BB6A']]};
 const IACC=[['cash','ক্যাশ','💵'],['bkash','bKash','📲'],['nagad','Nagad','🟧'],['bank','ব্যাংক','🏦']];
 const icats=t=>[...ICATS[t],...myCats.filter(c=>c.t===t&&!c.del).map(c=>[c.id,c.n,c.e,c.c])];
-const catOf=(t,id)=>{const d=ICATS[t].find(c=>c[0]===id); if(d) return d; const m=myCats.find(c=>c.id===id&&c.t===t); return m?[m.id,m.n,m.e,m.c]:ICATS[t][ICATS[t].length-1];};
+const catOf=(t,id)=>{if(t==='tr') return ['tr','ট্রান্সফার','🔁','#5E35B1'];const d=ICATS[t].find(c=>c[0]===id); if(d) return d; const m=myCats.find(c=>c.id===id&&c.t===t); return m?[m.id,m.n,m.e,m.c]:ICATS[t][ICATS[t].length-1];};
 let ieDayMode=true, ieDay=ymd(), ieMonth=ymd().slice(0,7), ieTabN='rec', ieTypeF='all', ieChartT='exp', ieForm={type:'exp',cat:'food',acc:'cash'}, ieEditId=null, ieBudCat=null;
 const ieSigned=n=>(n<0?'-':'')+money(Math.abs(n));
 const ieItems=()=>ledger.filter(e=>e.date.slice(0,7)===ieMonth);
-function ieSums(list){let i=0,x=0; list.forEach(e=>{if(e.type==='inc') i+=e.amount; else x+=e.amount;}); return {inc:i,exp:x,bal:i-x};}
+function ieSums(list){let i=0,x=0; list.forEach(e=>{if(e.type==='inc') i+=e.amount; else if(e.type==='exp') x+=e.amount;}); return {inc:i,exp:x,bal:i-x};}
 const ieDaily=()=>ieDayMode&&ieTabN==='rec';
 function ieFixDay(){if(ieDay.slice(0,7)!==ieMonth) ieDay=ieMonth===ymd().slice(0,7)?ymd():ieMonth+'-01';}
 function ieMode(m){ieDayMode=m==='day'; ieFixDay(); ieRender(true);}
@@ -550,16 +551,16 @@ function ieSpent(cat,month){return ledger.filter(e=>e.type==='exp'&&e.cat===cat&
 function ieRender(anim){
   const [y,mo]=ieMonth.split('-').map(Number), list=ieDaily()?ieItems().filter(e=>e.date===ieDay):ieItems(), s=ieSums(list), pop=anim?' pop':'';
   $('ieMonthLbl').textContent=ieDaily()?new Date(ieDay+'T00:00:00').toLocaleDateString('en-US',{weekday:'short',day:'numeric',month:'short',year:'numeric'}):new Date(y,mo-1,1).toLocaleDateString('en-US',{month:'long',year:'numeric'});
-  const dly=ieDaily(), ms=dly?ieSums(ieItems()):s, cd=dly?{inc:ms.inc,exp:s.exp,bal:ms.bal}:s, lb=document.querySelectorAll('.ie-sum small'); lb[0].textContent=dly?'INCOME · MONTH':'INCOME'; lb[1].textContent=dly?'EXPENSE · DAY':'EXPENSE'; lb[2].textContent=dly?'BALANCE · MONTH':'BALANCE';
+  const dly=ieDaily(), endD=dly?ieDay:ieMonth+'-31', cs=ieSums(ledger.filter(e=>e.date<=endD)), cd={inc:cs.inc,exp:s.exp,bal:cs.bal}, lb=document.querySelectorAll('.ie-sum small'); lb[0].textContent='INCOME · TOTAL'; lb[1].textContent=dly?'EXPENSE · DAY':'EXPENSE · MONTH'; lb[2].textContent='BALANCE';
   countUp('ieInc',cd.inc,true); countUp('ieExp',cd.exp,true); $('ieBal').textContent=ieSigned(cd.bal);
   ['rec','chart','bud'].forEach(t=>{$('iet_'+t).classList.toggle('active',t===ieTabN); $('ie'+{rec:'Rec',chart:'Chart',bud:'Bud'}[t]).classList.toggle('hidden',t!==ieTabN);});
   if(ieTabN==='rec'){
     ['all','exp','inc'].forEach(t=>$('ieF_'+t).classList.toggle('active',t===ieTypeF)); ['day','month'].forEach(m=>$('ieM_'+m).classList.toggle('on',(m==='day')===ieDayMode));
-    const bal={}; IACC.forEach(a=>bal[a[0]]=0); ledger.forEach(e=>{bal[e.acc||'cash']=(bal[e.acc||'cash']||0)+(e.type==='inc'?e.amount:-e.amount);});
+    const bal={}; IACC.forEach(a=>bal[a[0]]=0); ledger.forEach(e=>{const k=e.acc||'cash'; if(e.type==='tr'){bal[k]=(bal[k]||0)-e.amount; bal[e.to]=(bal[e.to]||0)+e.amount;} else bal[k]=(bal[k]||0)+(e.type==='inc'?e.amount:-e.amount);});
     $('ieAccs').innerHTML=IACC.map(a=>`<div>${a[2]} ${a[1]}<b style="color:${bal[a[0]]<0?'#C62828':'#222'}">${ieSigned(bal[a[0]])}</b></div>`).join('');
     const q=($('ieSearch').value||'').toLowerCase(), rows=list.filter(e=>(ieTypeF==='all'||e.type===ieTypeF)&&(!q||(e.note||'').toLowerCase().includes(q)||catOf(e.type,e.cat)[1].toLowerCase().includes(q))).sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
     let html='',last='',k=0; rows.forEach(e=>{if(e.date!==last){last=e.date; const ds=ieSums(rows.filter(r=>r.date===e.date)); html+=`<div class="dayh"><span>${new Date(e.date+'T00:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'2-digit',month:'short'})}</span><span>${ds.inc?'+'+money(ds.inc)+'  ':''}${ds.exp?'−'+money(ds.exp):''}</span></div>`;}
-      const c=catOf(e.type,e.cat), a=IACC.find(x=>x[0]===e.acc)||IACC[0]; html+=`<div class="eitem${pop}" style="--c:${c[3]};animation-delay:${Math.min(k++,8)*45}ms" onclick="ieOpen(${e.id})"><div class="ic">${c[2]}</div><div class="bd">${esc(c[1])}<small>${a[2]} ${a[1]}${e.note?' · '+esc(e.note):''}</small></div><div class="am" style="color:${e.type==='inc'?'#2E7D32':'#C62828'}">${e.type==='inc'?'+':'−'}${money(e.amount)}</div></div>`;});
+      const c=catOf(e.type,e.cat), a=IACC.find(x=>x[0]===e.acc)||IACC[0]; html+=`<div class="eitem${pop}" style="--c:${c[3]};animation-delay:${Math.min(k++,8)*45}ms" onclick="ieOpen(${e.id})"><div class="ic">${c[2]}</div><div class="bd">${esc(c[1])}<small>${e.type==='tr'?a[2]+' '+a[1]+' → '+((IACC.find(x=>x[0]===e.to)||IACC[0])[2])+' '+((IACC.find(x=>x[0]===e.to)||IACC[0])[1]):a[2]+' '+a[1]}${e.note?' · '+esc(e.note):''}</small></div><div class="am" style="color:${e.type==='inc'?'#2E7D32':e.type==='tr'?'#5E35B1':'#C62828'}">${e.type==='inc'?'+':e.type==='tr'?'⇄ ':'−'}${money(e.amount)}</div></div>`;});
     $('ieList').innerHTML=html||'<p class="small">'+(ieDaily()?'এই দিনে':'এই মাসে')+' কোনো এন্ট্রি নেই। নিচের “+” বাটনে চাপ দিন।</p>';
   }
   if(ieTabN==='chart') ieChartPaint(list);
@@ -582,17 +583,19 @@ function ieBudOpen(c){ieBudCat=c; const x=catOf('exp',c); $('ieBudTitle').textCo
 function ieBudClose(){$('ieBudSheet').classList.add('hidden');}
 function ieBudSave(clear){const v=clear?0:Number($('ieBudAmt').value); if(!clear&&!(v>0)){toast('সঠিক পরিমাণ দিন'); return;} budgets[ieBudCat]={amt:v,ts:Date.now()}; save(); ieBudClose(); ieRender(); toast(clear?'লিমিট বাদ দেওয়া হয়েছে':'✅ লিমিট সেট হয়েছে');}
 /* entry sheet */
-function ieOpen(id){ieEditId=id||null; const e=id?ledger.find(x=>x.id===id):null; if(id&&!e) return; ieForm=e?{type:e.type,cat:e.cat,acc:e.acc||'cash'}:{type:'exp',cat:'food',acc:'cash'}; $('ieAmt').value=e?e.amount:''; $('ieDate').value=e?e.date:(ieDaily()?ieDay:(ieMonth===ymd().slice(0,7)?ymd():ieMonth+'-01')); $('ieNote').value=e?(e.note||''):''; $('ieDelBtn').classList.toggle('hidden',!e); $('ieSheetTitle').textContent=e?'এন্ট্রি এডিট':'নতুন এন্ট্রি'; iePaintForm(); $('ieSheet').classList.remove('hidden'); if(!e) setTimeout(()=>$('ieAmt').focus(),350);}
+function ieOpen(id){ieEditId=id||null; const e=id?ledger.find(x=>x.id===id):null; if(id&&!e) return; ieForm=e?{type:e.type,cat:e.cat,acc:e.acc||'cash',to:e.to}:{type:'exp',cat:'food',acc:'cash'}; $('ieAmt').value=e?e.amount:''; $('ieDate').value=e?e.date:(ieDaily()?ieDay:(ieMonth===ymd().slice(0,7)?ymd():ieMonth+'-01')); $('ieNote').value=e?(e.note||''):''; $('ieDelBtn').classList.toggle('hidden',!e); $('ieSheetTitle').textContent=e?'এন্ট্রি এডিট':'নতুন এন্ট্রি'; iePaintForm(); $('ieSheet').classList.remove('hidden'); if(!e) setTimeout(()=>$('ieAmt').focus(),350);}
 function ieClose(){$('ieSheet').classList.add('hidden');}
-function ieSetType(t){ieForm.type=t; ieForm.cat=icats(t)[0][0]; iePaintForm();}
-function iePaintForm(){['exp','inc'].forEach(t=>$('ieT_'+t).classList.toggle('on',ieForm.type===t)); $('ieCats').innerHTML=icats(ieForm.type).map(c=>`<button type="button" class="cat${c[0]===ieForm.cat?' on':''}" style="--c:${c[3]}" onclick="ieForm.cat='${c[0]}';iePaintForm()"><b>${c[2]}</b>${c[1]}</button>`).join('')+`<button type="button" class="cat newc" style="--c:#999" onclick="ieCatOpen()"><b>➕</b>নতুন</button>`; ieCatEditRow(); $('ieAccChips').innerHTML=IACC.map(a=>`<button type="button" class="${a[0]===ieForm.acc?'on':''}" onclick="ieForm.acc='${a[0]}';iePaintForm()">${a[2]} ${a[1]}</button>`).join('');}
+function ieSetType(t){ieForm.type=t; ieForm.cat=t==='tr'?'':icats(t)[0][0]; if(t==='tr'&&(!ieForm.to||ieForm.to===ieForm.acc)) ieForm.to=(IACC.find(a=>a[0]!==ieForm.acc)||IACC[0])[0]; iePaintForm();}
+function ieTrUI(){const tr=ieForm.type==='tr'; ['ieCatLbl','ieCats','ieCatEdit'].forEach(i=>{const el=$(i); if(el) el.style.display=tr?'none':'';}); $('ieToWrap').style.display=tr?'':'none'; $('ieAccLbl').textContent=tr?'কোথা থেকে (From)':'অ্যাকাউন্ট'; if(tr){if(!ieForm.to||ieForm.to===ieForm.acc) ieForm.to=(IACC.find(a=>a[0]!==ieForm.acc)||IACC[0])[0]; $('ieToChips').innerHTML=IACC.map(a=>`<button type="button" class="${a[0]===ieForm.to?'on':''}" onclick="ieForm.to='${a[0]}';iePaintForm()">${a[2]} ${a[1]}</button>`).join('');}}
+function iePaintForm(){ieTrUI(); ['exp','inc','tr'].forEach(t=>$('ieT_'+t).classList.toggle('on',ieForm.type===t)); $('ieCats').innerHTML=(ieForm.type==='tr'?[]:icats(ieForm.type)).map(c=>`<button type="button" class="cat${c[0]===ieForm.cat?' on':''}" style="--c:${c[3]}" onclick="ieForm.cat='${c[0]}';iePaintForm()"><b>${c[2]}</b>${c[1]}</button>`).join('')+`<button type="button" class="cat newc" style="--c:#999" onclick="ieCatOpen()"><b>➕</b>নতুন</button>`; ieCatEditRow(); $('ieAccChips').innerHTML=IACC.map(a=>`<button type="button" class="${a[0]===ieForm.acc?'on':''}" onclick="ieForm.acc='${a[0]}';iePaintForm()">${a[2]} ${a[1]}</button>`).join('');}
 function ieSave(){const amt=Number($('ieAmt').value), date=$('ieDate').value; if(!(amt>0)){toast('সঠিক টাকার পরিমাণ দিন'); return;} if(!date){toast('তারিখ দিন'); return;}
-  const data={type:ieForm.type,amount:amt,cat:ieForm.cat,acc:ieForm.acc,date,note:$('ieNote').value.trim(),updatedAt:Date.now()};
+  if(ieForm.type==='tr'&&ieForm.acc===ieForm.to){toast('দুইটা আলাদা অ্যাকাউন্ট বেছে নিন'); return;}
+  const data={type:ieForm.type,amount:amt,cat:ieForm.cat,acc:ieForm.acc,to:ieForm.type==='tr'?ieForm.to:undefined,date,note:$('ieNote').value.trim(),updatedAt:Date.now()};
   if(ieEditId){const e=ledger.find(x=>x.id===ieEditId); if(!e){ieClose(); return;} Object.assign(e,data);} else ledger.unshift({id:newId(),...data});
   ieMonth=date.slice(0,7); ieDay=date; save(); ieClose(); ieRender(true); toast('✅ সেভ হয়েছে');
   if(data.type==='exp'){const b=(budgets[data.cat]||{}).amt; if(b>0){const p=Math.round(ieSpent(data.cat,ieMonth)/b*100), n=catOf('exp',data.cat)[1]; setTimeout(()=>{if(p>=100) toast('🚨 '+n+' বাজেট ছাড়িয়ে গেছে ('+p+'%)'); else if(p>=80) toast('⚠️ '+n+' বাজেটের '+p+'% শেষ');},1700);}}}
 async function ieDel(){const e=ledger.find(x=>x.id===ieEditId); if(!e||!await ask('এই এন্ট্রি ডিলিট করবেন?','ডিলিট')) return; deleted[e.id]=Math.max(Date.now(),(e.updatedAt||0)+1); ledger=ledger.filter(x=>x.id!==e.id); save(); ieClose(); ieRender(); toast('🗑️ ডিলিট হয়েছে');}
-function ieExport(){const rows=[['Date','Type','Category','Account','Amount','Note']]; ieItems().sort((a,b)=>a.date.localeCompare(b.date)).forEach(e=>rows.push([e.date,e.type==='inc'?'Income':'Expense',catOf(e.type,e.cat)[1],(IACC.find(a=>a[0]===e.acc)||IACC[0])[1],e.amount,e.note||''])); const s=ieSums(ieItems()); rows.push([],['','','','Income',s.inc],['','','','Expense',s.exp],['','','','Balance',s.bal]);
+function ieExport(){const rows=[['Date','Type','Category','Account','Amount','Note']]; ieItems().sort((a,b)=>a.date.localeCompare(b.date)).forEach(e=>rows.push([e.date,e.type==='inc'?'Income':e.type==='tr'?'Transfer':'Expense',catOf(e.type,e.cat)[1],(IACC.find(a=>a[0]===e.acc)||IACC[0])[1]+(e.type==='tr'?' → '+(IACC.find(a=>a[0]===e.to)||IACC[0])[1]:''),e.amount,e.note||''])); const s=ieSums(ieItems()); rows.push([],['','','','Income',s.inc],['','','','Expense',s.exp],['','','','Balance',s.bal]);
   const csv='\uFEFF'+rows.map(r=>r.map(c=>`"${String(c??'').replace(/"/g,'""')}"`).join(',')).join('\n'); const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'application/vnd.ms-excel'})); a.download='Cashbook_IncExp_'+ieMonth+'.xls'; document.body.appendChild(a); a.click(); a.remove();}
 
 /* ---------- custom categories ---------- */
@@ -640,8 +643,8 @@ function ieDrawReport(logo){
     pg.chunk.forEach((e,i)=>{const y=ty+66+i*RH, m=y+(RH-6)/2;
       if(e.total){lift(g,()=>{g.fillStyle=lin(g,X,0,X+TW,0,['#FFB300','#FFD54F']); rr(g,X,y+4,TW,RH,16); g.fill();},12,4); const c={size:25,w:900,color:'#4E342E'}, mm2=y+RH/2+4; txt(g,'TOTAL',X+24,mm2,c); txt(g,'Balance  '+ieSigned(s.bal),X+560,mm2,{...c,color:s.bal<0?'#B71C1C':'#1B5E20',max:260}); txt(g,money(s.inc),X+965,mm2,{...c,align:'right',max:170}); txt(g,money(s.exp),X+1100,mm2,{...c,align:'right',color:'#B71C1C',max:170}); return;}
       const c=catOf(e.type,e.cat), a=IACC.find(x=>x[0]===e.acc)||IACC[0]; g.fillStyle=i%2?'#FFF3E0':'#fff'; rr(g,X,y,TW,RH-6,12); g.fill(); g.fillStyle=c[3]; rr(g,X,y,8,RH-6,4); g.fill();
-      txt(g,new Date(e.date+'T00:00:00').toLocaleDateString('en-GB',{day:'2-digit',month:'short'}),X+24,m,{size:22,w:700,color:'#555'}); txt(g,c[2]+' '+c[1],X+150,m,{size:23,w:800,color:'#222',max:235}); txt(g,a[2]+' '+a[1],X+400,m,{size:21,w:600,color:'#555',max:150}); txt(g,e.note||'',X+560,m,{size:21,w:600,color:'#666',max:270});
-      if(e.type==='inc') txt(g,'+'+money(e.amount),X+965,m,{size:23,w:800,color:'#2E7D32',align:'right',max:170}); else txt(g,'−'+money(e.amount),X+1100,m,{size:23,w:800,color:'#C62828',align:'right',max:170});});
+      txt(g,new Date(e.date+'T00:00:00').toLocaleDateString('en-GB',{day:'2-digit',month:'short'}),X+24,m,{size:22,w:700,color:'#555'}); txt(g,c[2]+' '+c[1],X+150,m,{size:23,w:800,color:'#222',max:235}); txt(g,e.type==='tr'?a[1]+' → '+(IACC.find(x=>x[0]===e.to)||IACC[0])[1]:a[2]+' '+a[1],X+400,m,{size:21,w:600,color:'#555',max:150}); txt(g,e.type==='tr'?'⇄ '+money(e.amount)+(e.note?' · '+e.note:''):(e.note||''),X+560,m,{size:21,w:600,color:'#666',max:270});
+      if(e.type==='inc') txt(g,'+'+money(e.amount),X+965,m,{size:23,w:800,color:'#2E7D32',align:'right',max:170}); else if(e.type==='exp') txt(g,'−'+money(e.amount),X+1100,m,{size:23,w:800,color:'#C62828',align:'right',max:170});});
     g.fillStyle='#FFC107'; g.fillRect(0,H-64,W,64); g.fillStyle=lin(g,0,0,W,0,['#B71C1C','#E53935']); g.beginPath(); g.moveTo(0,H-46); g.lineTo(W-300,H-46); g.lineTo(W-240,H); g.lineTo(0,H); g.fill();
     txt(g,'Generated by Cashbook  •  '+now.toLocaleString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true}),X,H-20,{size:20,w:700,color:'#fff'}); txt(g,'Page '+(pi+1)+' / '+pages.length,W-X,H-26,{size:22,w:900,color:'#7A0000',align:'right'});
     return cv;});}
