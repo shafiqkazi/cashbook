@@ -550,7 +550,8 @@ function ieSpent(cat,month){return ledger.filter(e=>e.type==='exp'&&e.cat===cat&
 function ieRender(anim){
   const [y,mo]=ieMonth.split('-').map(Number), list=ieDaily()?ieItems().filter(e=>e.date===ieDay):ieItems(), s=ieSums(list), pop=anim?' pop':'';
   $('ieMonthLbl').textContent=ieDaily()?new Date(ieDay+'T00:00:00').toLocaleDateString('en-US',{weekday:'short',day:'numeric',month:'short',year:'numeric'}):new Date(y,mo-1,1).toLocaleDateString('en-US',{month:'long',year:'numeric'});
-  countUp('ieInc',s.inc,true); countUp('ieExp',s.exp,true); $('ieBal').textContent=ieSigned(s.bal);
+  const dly=ieDaily(), ms=dly?ieSums(ieItems()):s, cd=dly?{inc:ms.inc,exp:s.exp,bal:ms.bal}:s, lb=document.querySelectorAll('.ie-sum small'); lb[0].textContent=dly?'INCOME · MONTH':'INCOME'; lb[1].textContent=dly?'EXPENSE · DAY':'EXPENSE'; lb[2].textContent=dly?'BALANCE · MONTH':'BALANCE';
+  countUp('ieInc',cd.inc,true); countUp('ieExp',cd.exp,true); $('ieBal').textContent=ieSigned(cd.bal);
   ['rec','chart','bud'].forEach(t=>{$('iet_'+t).classList.toggle('active',t===ieTabN); $('ie'+{rec:'Rec',chart:'Chart',bud:'Bud'}[t]).classList.toggle('hidden',t!==ieTabN);});
   if(ieTabN==='rec'){
     ['all','exp','inc'].forEach(t=>$('ieF_'+t).classList.toggle('active',t===ieTypeF)); ['day','month'].forEach(m=>$('ieM_'+m).classList.toggle('on',(m==='day')===ieDayMode));
