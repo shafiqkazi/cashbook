@@ -277,7 +277,7 @@ body{overflow-x:hidden}
   <div id="histList"></div>
 </div>
 <div class="wrap hidden" id="ieView">
-  <div class="ie-month"><button onclick="ieShift(-1)" aria-label="আগের মাস">‹</button><b id="ieMonthLbl"></b><button onclick="ieShift(1)" aria-label="পরের মাস">›</button></div>
+  <div class="ie-month"><button onclick="ieShift(-1)" aria-label="আগের মাস">‹</button><b id="ieMonthLbl" onclick="ieLblTap()" style="cursor:pointer"></b><input type="date" id="ieDayPick" onchange="ieDayPicked(this.value)" tabindex="-1" aria-hidden="true" style="position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;padding:0;border:0;margin:0"><button onclick="ieShift(1)" aria-label="পরের মাস">›</button></div>
   <div class="ie-sum">
     <div class="card green"><small>INCOME</small><h2 id="ieInc">৳0</h2></div>
     <div class="card red"><small>EXPENSE</small><h2 id="ieExp">৳0</h2></div>
@@ -285,6 +285,7 @@ body{overflow-x:hidden}
   </div>
   <div class="ie-tabs"><button id="iet_rec" onclick="ieTab('rec')">📒 Records</button><button id="iet_chart" onclick="ieTab('chart')">📊 Chart</button><button id="iet_bud" onclick="ieTab('bud')">🎯 Budget</button></div>
   <div id="ieRec">
+    <div class="seg"><button id="ieM_day" class="x" onclick="ieMode('day')">📅 দৈনিক</button><button id="ieM_month" class="x" onclick="ieMode('month')">🗓️ মাসিক</button></div>
     <div class="accs" id="ieAccs"></div>
     <input class="search" id="ieSearch" placeholder="ক্যাটাগরি বা নোট দিয়ে খুঁজুন..." oninput="ieRender()" style="margin-top:2px">
     <div class="filters"><button id="ieF_all" class="active" onclick="ieType('all')">All</button><button id="ieF_exp" onclick="ieType('exp')">Expense</button><button id="ieF_inc" onclick="ieType('inc')">Income</button></div>
@@ -423,7 +424,7 @@ function calc(p){let due=0,pay=0; (p.txns||[]).forEach(t=>{if(t.type==='due') du
 /* ---------- UI helpers ---------- */
 let toastT; function toast(m){const t=$('toast'); t.textContent=m; t.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),2600); if(navigator.vibrate) try{navigator.vibrate(15);}catch(e){}}
 function ask(text,okText){return new Promise(res=>{$('modalText').textContent=text; $('modalOk').textContent=okText||'হ্যাঁ'; $('modal').classList.remove('hidden'); const done=v=>{$('modal').classList.add('hidden'); res(v);}; $('modalOk').onclick=()=>done(true); $('modalNo').onclick=()=>done(false);});}
-function showView(v){['home','add','detail','history','ie','profile'].forEach(k=>{const el=$(k+'View'); el.classList.toggle('hidden',k!==v); el.classList.remove('view-in'); if(k===v){void el.offsetWidth; el.classList.add('view-in');}}); $('navHome').classList.toggle('active',v==='home'||v==='detail'||v==='add'); $('navHistory').classList.toggle('active',v==='history'); $('navIE').classList.toggle('active',v==='ie'); $('navProfile').classList.toggle('active',v==='profile'); $('ieFab').classList.toggle('hidden',v!=='ie'); window.scrollTo(0,0); if(v==='home') render(true); if(v==='history') renderHistory(true); if(v==='ie') ieRender(true); if(v==='profile'){loadProfileForm(); lockPaint();}}
+function showView(v,fromPop){navTrack(v,fromPop); ['home','add','detail','history','ie','profile'].forEach(k=>{const el=$(k+'View'); el.classList.toggle('hidden',k!==v); el.classList.remove('view-in'); if(k===v){void el.offsetWidth; el.classList.add('view-in');}}); $('navHome').classList.toggle('active',v==='home'||v==='detail'||v==='add'); $('navHistory').classList.toggle('active',v==='history'); $('navIE').classList.toggle('active',v==='ie'); $('navProfile').classList.toggle('active',v==='profile'); $('ieFab').classList.toggle('hidden',v!=='ie'); window.scrollTo(0,0); if(v==='home') render(true); if(v==='history') renderHistory(true); if(v==='ie') ieRender(true); if(v==='profile'){loadProfileForm(); lockPaint();}}
 const shown={}; function countUp(id,val,isMoney){const from=shown[id]||0; shown[id]=val; const fmt=n=>isMoney?money(n):String(n); if(from===val){$(id).textContent=fmt(val); return;} const t0=performance.now(); (function step(t){if(shown[id]!==val) return; const k=Math.max(0,Math.min(1,(t-t0)/650)); $(id).textContent=fmt(k<1?Math.round(from+(val-from)*(1-Math.pow(1-k,3))):val); if(k<1) requestAnimationFrame(step);})(t0);}
 document.addEventListener('pointermove',e=>{const c=e.target.closest&&e.target.closest('.card,.party'); if(!c) return; const r=c.getBoundingClientRect(), x=(e.clientX-r.left)/r.width-.5, y=(e.clientY-r.top)/r.height-.5; c.style.setProperty('--rx',(-y*14)+'deg'); c.style.setProperty('--ry',(x*14)+'deg');});
 ['pointerup','pointercancel','pointerout'].forEach(ev=>document.addEventListener(ev,e=>{const c=e.target.closest&&e.target.closest('.card,.party'); if(c&&!c.contains(e.relatedTarget)){c.style.removeProperty('--rx'); c.style.removeProperty('--ry');}}));
@@ -532,28 +533,33 @@ const ICATS={
 const IACC=[['cash','ক্যাশ','💵'],['bkash','bKash','📲'],['nagad','Nagad','🟧'],['bank','ব্যাংক','🏦']];
 const icats=t=>[...ICATS[t],...myCats.filter(c=>c.t===t&&!c.del).map(c=>[c.id,c.n,c.e,c.c])];
 const catOf=(t,id)=>{const d=ICATS[t].find(c=>c[0]===id); if(d) return d; const m=myCats.find(c=>c.id===id&&c.t===t); return m?[m.id,m.n,m.e,m.c]:ICATS[t][ICATS[t].length-1];};
-let ieMonth=ymd().slice(0,7), ieTabN='rec', ieTypeF='all', ieChartT='exp', ieForm={type:'exp',cat:'food',acc:'cash'}, ieEditId=null, ieBudCat=null;
+let ieDayMode=true, ieDay=ymd(), ieMonth=ymd().slice(0,7), ieTabN='rec', ieTypeF='all', ieChartT='exp', ieForm={type:'exp',cat:'food',acc:'cash'}, ieEditId=null, ieBudCat=null;
 const ieSigned=n=>(n<0?'-':'')+money(Math.abs(n));
 const ieItems=()=>ledger.filter(e=>e.date.slice(0,7)===ieMonth);
 function ieSums(list){let i=0,x=0; list.forEach(e=>{if(e.type==='inc') i+=e.amount; else x+=e.amount;}); return {inc:i,exp:x,bal:i-x};}
-function ieShift(d){let [y,m]=ieMonth.split('-').map(Number); m+=d; if(m<1){m=12;y--;} if(m>12){m=1;y++;} ieMonth=y+'-'+String(m).padStart(2,'0'); ieRender(true);}
-function ieTab(t){ieTabN=t; ieRender(true);}
+const ieDaily=()=>ieDayMode&&ieTabN==='rec';
+function ieFixDay(){if(ieDay.slice(0,7)!==ieMonth) ieDay=ieMonth===ymd().slice(0,7)?ymd():ieMonth+'-01';}
+function ieMode(m){ieDayMode=m==='day'; ieFixDay(); ieRender(true);}
+function ieLblTap(){if(!ieDaily()) return; const p=$('ieDayPick'); p.value=ieDay; try{p.showPicker();}catch(e){try{p.click();}catch(x){}}}
+function ieDayPicked(v){if(!v) return; ieDay=v; ieMonth=v.slice(0,7); ieRender(true);}
+function ieShift(d){if(ieDaily()){const t=new Date(ieDay+'T00:00:00'); t.setDate(t.getDate()+d); ieDay=ymd(t); ieMonth=ieDay.slice(0,7); ieRender(true); return;} let [y,m]=ieMonth.split('-').map(Number); m+=d; if(m<1){m=12;y--;} if(m>12){m=1;y++;} ieMonth=y+'-'+String(m).padStart(2,'0'); ieRender(true);}
+function ieTab(t){ieTabN=t; if(t==='rec') ieFixDay(); ieRender(true);}
 function ieType(t){ieTypeF=t; ieRender(true);}
 function ieChartType(t){ieChartT=t; ieRender(true);}
 function ieSpent(cat,month){return ledger.filter(e=>e.type==='exp'&&e.cat===cat&&e.date.slice(0,7)===month).reduce((a,e)=>a+e.amount,0);}
 function ieRender(anim){
-  const [y,mo]=ieMonth.split('-').map(Number), list=ieItems(), s=ieSums(list), pop=anim?' pop':'';
-  $('ieMonthLbl').textContent=new Date(y,mo-1,1).toLocaleDateString('en-US',{month:'long',year:'numeric'});
+  const [y,mo]=ieMonth.split('-').map(Number), list=ieDaily()?ieItems().filter(e=>e.date===ieDay):ieItems(), s=ieSums(list), pop=anim?' pop':'';
+  $('ieMonthLbl').textContent=ieDaily()?new Date(ieDay+'T00:00:00').toLocaleDateString('en-US',{weekday:'short',day:'numeric',month:'short',year:'numeric'}):new Date(y,mo-1,1).toLocaleDateString('en-US',{month:'long',year:'numeric'});
   countUp('ieInc',s.inc,true); countUp('ieExp',s.exp,true); $('ieBal').textContent=ieSigned(s.bal);
   ['rec','chart','bud'].forEach(t=>{$('iet_'+t).classList.toggle('active',t===ieTabN); $('ie'+{rec:'Rec',chart:'Chart',bud:'Bud'}[t]).classList.toggle('hidden',t!==ieTabN);});
   if(ieTabN==='rec'){
-    ['all','exp','inc'].forEach(t=>$('ieF_'+t).classList.toggle('active',t===ieTypeF));
+    ['all','exp','inc'].forEach(t=>$('ieF_'+t).classList.toggle('active',t===ieTypeF)); ['day','month'].forEach(m=>$('ieM_'+m).classList.toggle('on',(m==='day')===ieDayMode));
     const bal={}; IACC.forEach(a=>bal[a[0]]=0); ledger.forEach(e=>{bal[e.acc||'cash']=(bal[e.acc||'cash']||0)+(e.type==='inc'?e.amount:-e.amount);});
     $('ieAccs').innerHTML=IACC.map(a=>`<div>${a[2]} ${a[1]}<b style="color:${bal[a[0]]<0?'#C62828':'#222'}">${ieSigned(bal[a[0]])}</b></div>`).join('');
     const q=($('ieSearch').value||'').toLowerCase(), rows=list.filter(e=>(ieTypeF==='all'||e.type===ieTypeF)&&(!q||(e.note||'').toLowerCase().includes(q)||catOf(e.type,e.cat)[1].toLowerCase().includes(q))).sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
     let html='',last='',k=0; rows.forEach(e=>{if(e.date!==last){last=e.date; const ds=ieSums(rows.filter(r=>r.date===e.date)); html+=`<div class="dayh"><span>${new Date(e.date+'T00:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'2-digit',month:'short'})}</span><span>${ds.inc?'+'+money(ds.inc)+'  ':''}${ds.exp?'−'+money(ds.exp):''}</span></div>`;}
       const c=catOf(e.type,e.cat), a=IACC.find(x=>x[0]===e.acc)||IACC[0]; html+=`<div class="eitem${pop}" style="--c:${c[3]};animation-delay:${Math.min(k++,8)*45}ms" onclick="ieOpen(${e.id})"><div class="ic">${c[2]}</div><div class="bd">${esc(c[1])}<small>${a[2]} ${a[1]}${e.note?' · '+esc(e.note):''}</small></div><div class="am" style="color:${e.type==='inc'?'#2E7D32':'#C62828'}">${e.type==='inc'?'+':'−'}${money(e.amount)}</div></div>`;});
-    $('ieList').innerHTML=html||'<p class="small">এই মাসে কোনো এন্ট্রি নেই। নিচের “+” বাটনে চাপ দিন।</p>';
+    $('ieList').innerHTML=html||'<p class="small">'+(ieDaily()?'এই দিনে':'এই মাসে')+' কোনো এন্ট্রি নেই। নিচের “+” বাটনে চাপ দিন।</p>';
   }
   if(ieTabN==='chart') ieChartPaint(list);
   if(ieTabN==='bud') ieBudPaint();
@@ -575,14 +581,14 @@ function ieBudOpen(c){ieBudCat=c; const x=catOf('exp',c); $('ieBudTitle').textCo
 function ieBudClose(){$('ieBudSheet').classList.add('hidden');}
 function ieBudSave(clear){const v=clear?0:Number($('ieBudAmt').value); if(!clear&&!(v>0)){toast('সঠিক পরিমাণ দিন'); return;} budgets[ieBudCat]={amt:v,ts:Date.now()}; save(); ieBudClose(); ieRender(); toast(clear?'লিমিট বাদ দেওয়া হয়েছে':'✅ লিমিট সেট হয়েছে');}
 /* entry sheet */
-function ieOpen(id){ieEditId=id||null; const e=id?ledger.find(x=>x.id===id):null; if(id&&!e) return; ieForm=e?{type:e.type,cat:e.cat,acc:e.acc||'cash'}:{type:'exp',cat:'food',acc:'cash'}; $('ieAmt').value=e?e.amount:''; $('ieDate').value=e?e.date:(ieMonth===ymd().slice(0,7)?ymd():ieMonth+'-01'); $('ieNote').value=e?(e.note||''):''; $('ieDelBtn').classList.toggle('hidden',!e); $('ieSheetTitle').textContent=e?'এন্ট্রি এডিট':'নতুন এন্ট্রি'; iePaintForm(); $('ieSheet').classList.remove('hidden'); if(!e) setTimeout(()=>$('ieAmt').focus(),350);}
+function ieOpen(id){ieEditId=id||null; const e=id?ledger.find(x=>x.id===id):null; if(id&&!e) return; ieForm=e?{type:e.type,cat:e.cat,acc:e.acc||'cash'}:{type:'exp',cat:'food',acc:'cash'}; $('ieAmt').value=e?e.amount:''; $('ieDate').value=e?e.date:(ieDaily()?ieDay:(ieMonth===ymd().slice(0,7)?ymd():ieMonth+'-01')); $('ieNote').value=e?(e.note||''):''; $('ieDelBtn').classList.toggle('hidden',!e); $('ieSheetTitle').textContent=e?'এন্ট্রি এডিট':'নতুন এন্ট্রি'; iePaintForm(); $('ieSheet').classList.remove('hidden'); if(!e) setTimeout(()=>$('ieAmt').focus(),350);}
 function ieClose(){$('ieSheet').classList.add('hidden');}
 function ieSetType(t){ieForm.type=t; ieForm.cat=icats(t)[0][0]; iePaintForm();}
 function iePaintForm(){['exp','inc'].forEach(t=>$('ieT_'+t).classList.toggle('on',ieForm.type===t)); $('ieCats').innerHTML=icats(ieForm.type).map(c=>`<button type="button" class="cat${c[0]===ieForm.cat?' on':''}" style="--c:${c[3]}" onclick="ieForm.cat='${c[0]}';iePaintForm()"><b>${c[2]}</b>${c[1]}</button>`).join('')+`<button type="button" class="cat newc" style="--c:#999" onclick="ieCatOpen()"><b>➕</b>নতুন</button>`; ieCatEditRow(); $('ieAccChips').innerHTML=IACC.map(a=>`<button type="button" class="${a[0]===ieForm.acc?'on':''}" onclick="ieForm.acc='${a[0]}';iePaintForm()">${a[2]} ${a[1]}</button>`).join('');}
 function ieSave(){const amt=Number($('ieAmt').value), date=$('ieDate').value; if(!(amt>0)){toast('সঠিক টাকার পরিমাণ দিন'); return;} if(!date){toast('তারিখ দিন'); return;}
   const data={type:ieForm.type,amount:amt,cat:ieForm.cat,acc:ieForm.acc,date,note:$('ieNote').value.trim(),updatedAt:Date.now()};
   if(ieEditId){const e=ledger.find(x=>x.id===ieEditId); if(!e){ieClose(); return;} Object.assign(e,data);} else ledger.unshift({id:newId(),...data});
-  ieMonth=date.slice(0,7); save(); ieClose(); ieRender(true); toast('✅ সেভ হয়েছে');
+  ieMonth=date.slice(0,7); ieDay=date; save(); ieClose(); ieRender(true); toast('✅ সেভ হয়েছে');
   if(data.type==='exp'){const b=(budgets[data.cat]||{}).amt; if(b>0){const p=Math.round(ieSpent(data.cat,ieMonth)/b*100), n=catOf('exp',data.cat)[1]; setTimeout(()=>{if(p>=100) toast('🚨 '+n+' বাজেট ছাড়িয়ে গেছে ('+p+'%)'); else if(p>=80) toast('⚠️ '+n+' বাজেটের '+p+'% শেষ');},1700);}}}
 async function ieDel(){const e=ledger.find(x=>x.id===ieEditId); if(!e||!await ask('এই এন্ট্রি ডিলিট করবেন?','ডিলিট')) return; deleted[e.id]=Math.max(Date.now(),(e.updatedAt||0)+1); ledger=ledger.filter(x=>x.id!==e.id); save(); ieClose(); ieRender(); toast('🗑️ ডিলিট হয়েছে');}
 function ieExport(){const rows=[['Date','Type','Category','Account','Amount','Note']]; ieItems().sort((a,b)=>a.date.localeCompare(b.date)).forEach(e=>rows.push([e.date,e.type==='inc'?'Income':'Expense',catOf(e.type,e.cat)[1],(IACC.find(a=>a[0]===e.acc)||IACC[0])[1],e.amount,e.note||''])); const s=ieSums(ieItems()); rows.push([],['','','','Income',s.inc],['','','','Expense',s.exp],['','','','Balance',s.bal]);
@@ -684,6 +690,29 @@ async function lockForgot(){const inn=!!fbUser; if(!await ask(inn?'PIN রিস
   lockSave(null); lockHide();
   if(inn){await syncToFirebase(); const uid=localStorage.getItem('cashbook_owner'); if(uid) write('cashbook_stash_'+uid,state()); localStorage.removeItem('cashbook_owner'); setState({}); try{sessionStorage.removeItem('cashbook_offline');}catch(e){} await fbAuth.signOut(); showView('home'); toast('PIN রিসেট হয়েছে, আবার লগইন করুন');}
   else {setState({}); showView('home'); toast('PIN রিসেট হয়েছে, ডাটা মুছে গেছে');}}
+
+/* ---------- back button (phone Back = previous page) ---------- */
+let navViews=['home'], navHasBuf=true, navTm=null;
+function navTrack(v,fromPop){if(fromPop) return; const i=navViews.lastIndexOf(v); if(i>=0) navViews.length=i+1; else navViews.push(v);}
+const navVisible=id=>!$(id).classList.contains('hidden');
+function navCloseTop(){
+  if(navVisible('modal')){$('modalNo').click(); return true;}
+  if(navVisible('ieCatSheet')){ieCatClose(); return true;}
+  if(navVisible('ieBudSheet')){ieBudClose(); return true;}
+  if(navVisible('ieSheet')){ieClose(); return true;}
+  if(navVisible('lockScreen')&&lk.mode&&lk.mode!=='unlock'){lockCancel(); return true;}
+  return false;}
+function navBuf(){if(navHasBuf) return; clearTimeout(navTm); try{history.pushState({buf:1},'');}catch(e){} navHasBuf=true;}
+function navInit(){
+  try{history.replaceState({root:1},''); history.pushState({buf:1},'');}catch(e){return;}
+  document.addEventListener('click',navBuf,true);
+  window.addEventListener('popstate',()=>{ navHasBuf=false;
+    const rootCase=navVisible('authScreen')||(navVisible('lockScreen')&&(!lk.mode||lk.mode==='unlock'));
+    if(!rootCase){
+      if(navCloseTop()){navBuf(); return;}
+      if(navViews.length>1){navViews.pop(); let v=navViews[navViews.length-1], p=null; if(v==='detail'){p=parties.find(x=>x.id===currentId); if(!p){navViews.length=1; v='home';}} showView(v,true); if(p) paintDetail(p); navBuf(); return;}
+    }
+    toast('বের হতে আবার Back চাপুন'); clearTimeout(navTm); navTm=setTimeout(navBuf,2500);});}
 
 /* ---------- history ---------- */
 const TYPES={add:['➕','যোগ করা','#1E88E5'],import:['📥','ইমপোর্ট','#8E24AA'],delete:['🗑️','ডিলিট','#C62828'],edit:['✏️','এডিট','#FB8C00'],restore:['♻️','ফেরত আনা','#00897B'],payment:['💰','পেমেন্ট','#2E7D32'],due:['🧾','নতুন বাকি','#6D4C41']};
@@ -816,5 +845,5 @@ function initFirebase(){try{const cfg=getFirebaseConfig(); if(!cfg||typeof fireb
 const d=new Date();
 $('todayDate').textContent=d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'});
 $('todayDate2').textContent=d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
-updateHeaderProfile(); render(true); lockInit(); initFirebase(); checkIfInstalled(); setTimeout(checkIfInstalled,800);
+updateHeaderProfile(); render(true); lockInit(); navInit(); initFirebase(); checkIfInstalled(); setTimeout(checkIfInstalled,800);
 </script></body></html>
